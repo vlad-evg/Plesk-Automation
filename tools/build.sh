@@ -17,5 +17,7 @@ git -C "$CORE_REPO" archive "$CORE_REF" src VERSION templates/cpanel templates/p
 rm -rf "$OUT/plib/vendor/core/src/Cpanel" "$OUT/plib/vendor/core/src/Whm" "$OUT/plib/vendor/core/src/Web/CpanelApp.php" "$OUT/plib/vendor/core/src/Web/WhmApp.php"
 mkdir -p "$OUT/htdocs/assets" && mv "$OUT/plib/vendor/core/pages/cpanel/assets/"* "$OUT/htdocs/assets/" && rm -rf "$OUT/plib/vendor/core/pages"
 echo "$CORE_REF" > "$OUT/plib/vendor/core/CORE_REF"
+# a release package carries no development scripts
+[ -z "${RELEASE:-}" ] || rm -f "$OUT"/plib/scripts/dev-*.php
 
 echo "built $(grep -o '<version>[^<]*' meta.xml | cut -d'>' -f2) with core $(cat "$OUT/plib/vendor/core/VERSION") @ $CORE_REF"

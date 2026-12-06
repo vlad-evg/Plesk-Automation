@@ -19,4 +19,18 @@ Plan and tracker: see the "Unified Plesk extension" plan document and tracker sh
 
 `tools/qa.env` (not in git) names the dev server: `QA_HOST`, `QA_KEY`.
 
+## Background job
+
+`plib/scripts/post-install.php` puts `plib/scripts/job.php` into Plesk's scheduler (every ten minutes, as Plesk's
+own user). It goes through every Plesk user that has certificates here and runs the shared
+`SslPlugin\Worker\AccountJob` with a panel limited to that user (`plib/library/Job.php`).
+By hand: `plesk bin extension --exec sslplugin job.php [login]`.
+
+## Releases
+
+    python tools/package.py   # dist/sslplugin_<version>.zip, built from the committed files, without dev scripts
+
+A release is built on `release/X.Y.Z`, tagged `vX.Y.Z`, then merged into `main`. `release_notes.txt` gets a new
+top entry for every version.
+
 The extension ID and name are placeholders until the product name is decided.
