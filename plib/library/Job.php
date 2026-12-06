@@ -23,7 +23,8 @@ use SslPlugin\Worker\Index;
  * to the next and gives each run a panel that is limited to that user.
  *
  * Plesk runs the task as its own user for everybody, so the limit is the guard: each owner's run gets a guard
- * built for that owner and nothing else.
+ * built for that owner and nothing else. The plan permission is not asked here: it decides who may use the
+ * pages, and a certificate that is already there is kept alive either way.
  */
 final class Modules_Sslplugin_Job
 {
@@ -61,7 +62,7 @@ final class Modules_Sslplugin_Job
     {
         $config = Modules_Sslplugin_Core::config();
         $store  = new AccountStore(Modules_Sslplugin_Core::ownerFolder((int)$client->getId()), ServerId::current());
-        $panel  = new Modules_Sslplugin_Panel(new Modules_Sslplugin_Guard($client), (string)$client->getProperty('email'));
+        $panel  = new Modules_Sslplugin_Panel(new Modules_Sslplugin_Guard($client, false), (string)$client->getProperty('email'));
         $api    = new Client(new CurlTransport(), $config->environment());
         $label  = $config->brandName() !== '' ? $config->brandName() : 'SSL plugin';
         $keys   = $panel->keys($label);

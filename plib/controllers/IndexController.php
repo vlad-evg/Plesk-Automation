@@ -37,6 +37,13 @@ class IndexController extends pm_Controller_Action
         $view   = new View(Modules_Sslplugin_Core::dir() . '/templates', ['self' => $self, 'guard' => $guard]);
 
         try {
+            $limits = new Modules_Sslplugin_Guard($client);
+            if (!$limits->allowed()) {
+                // the hosting plan does not include the extension (or there is no website in it yet)
+                $this->show($view->render('cpanel/problem', ['title' => 'Not available', 'text' => 'SSL certificates are not part of your hosting plan, or there is no website in it yet.', 'code' => 'PLAN']), $config);
+
+                return;
+            }
             $request = $this->getRequest();
             $app     = new App(
                 new AccountStore(Modules_Sslplugin_Core::ownerFolder((int)$client->getId()), ServerId::current()),
@@ -44,7 +51,7 @@ class IndexController extends pm_Controller_Action
                 $config,
                 $guard,
                 $view,
-                new Modules_Sslplugin_Panel(new Modules_Sslplugin_Guard($client), (string)$client->getProperty('email')),
+                new Modules_Sslplugin_Panel($limits, (string)$client->getProperty('email')),
                 \SslPlugin\Panel\WebLook::fetch(...),
             );
             $content = $app->handle($request->isPost() ? 'POST' : 'GET', $request->getQuery(), $request->getPost());
@@ -54,6 +61,11 @@ class IndexController extends pm_Controller_Action
             $content = $view->render('cpanel/problem', ['title' => 'Something went wrong', 'text' => 'The page could not be shown.', 'code' => 'PAGE']);
         }
 
+        $this->show($content, $config);
+    }
+
+    private function show(string $content, Config $config): void
+    {
         $css = rtrim(pm_Context::getHtdocsDir(), '/') . '/assets/sslplugin.css';
         $this->view->content    = $content;
         $this->view->stylesheet = pm_Context::getBaseUrl() . 'assets/sslplugin.css?v=' . rawurlencode(Modules_Sslplugin_Core::version() . '-' . (string)(@filemtime($css) ?: 0));

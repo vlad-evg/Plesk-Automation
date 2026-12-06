@@ -11,10 +11,21 @@ declare(strict_types=1);
  *
  * Rule: a customer sees the domains of their own subscriptions; a reseller sees their own domains only (not
  * their customers'); the administrator sees all.
+ *
+ * On top of that the hosting provider can switch the extension off in a service plan or in one subscription
+ * (permission PERMISSION, see hooks/Permissions.php). The pages follow the switch. The background job does
+ * not ($plan = false): a certificate that is already there keeps being renewed and installed, so switching
+ * the permission off never lets a website run into an expired certificate.
  */
 final class Modules_Sslplugin_Guard
 {
-    public function __construct(private readonly pm_Client $client)
+    public const PERMISSION = 'manage_sslplugin';
+
+    /**
+     * @param bool $plan true: only domains whose subscription has the permission (the pages);
+     *                   false: every domain of the user (the background job)
+     */
+    public function __construct(private readonly pm_Client $client, private readonly bool $plan = true)
     {
     }
 
@@ -28,6 +39,12 @@ final class Modules_Sslplugin_Guard
         return $this->client->isAdmin();
     }
 
+    /** May this user open the pages at all: the administrator always, anybody else with at least one domain. */
+    public function allowed(): bool
+    {
+        return $this->client->isAdmin() || $this->domains() !== [];
+    }
+
     /**
      * Every domain the current user may manage here, with hosting or not.
      *
@@ -37,8 +54,11 @@ final class Modules_Sslplugin_Guard
     {
         $list = $this->client->isAdmin() ? pm_Domain::getAllDomains() : pm_Domain::getDomainsByClient($this->client);
         $out  = [];
+        $all  = $this->client->isAdmin() || !$this->plan;
         foreach ($list as $domain) {
-            $out[(int)$domain->getId()] = $domain;
+            if ($all || $domain->hasPermission(self::PERMISSION)) {
+                $out[(int)$domain->getId()] = $domain;
+            }
         }
 
         return $out;

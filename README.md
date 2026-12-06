@@ -19,6 +19,14 @@ Plan and tracker: see the "Unified Plesk extension" plan document and tracker sh
 
 `tools/qa.env` (not in git) names the dev server: `QA_HOST`, `QA_KEY`.
 
+## Menus and plan permission
+
+`plib/hooks/CustomButtons.php` puts "SSL Certificates" into the left menus and next to every website.
+`plib/hooks/Permissions.php` adds the service plan permission `manage_sslplugin` (on by default; command line:
+`plesk bin subscription_settings -u <domain> -ext_permission_sslplugin_manage_sslplugin false`). The guard
+leaves out the domains of a subscription without it, so pages and buttons follow the switch. The background
+job does not ask for it: certificates that exist are kept alive.
+
 ## Background job
 
 `plib/scripts/post-install.php` puts `plib/scripts/job.php` into Plesk's scheduler (every ten minutes, as Plesk's

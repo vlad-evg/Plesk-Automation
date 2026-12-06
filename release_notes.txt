@@ -1,3 +1,14 @@
+0.5.0 (2026-12-06)
+Development version: not for production servers, not public.
+
+- The extension is in Plesk's menus: "SSL Certificates" in the left menu of the customer, the reseller and
+  the administrator, and as a button of every website.
+- Service plan permission "SSL certificates by token" (on by default). A hosting provider can switch the
+  extension off for a plan or for one subscription: the menu entry and the buttons go away and the pages
+  answer "Not available".
+- Certificates that are already there keep being renewed and installed by the background job when the
+  permission is switched off, so a website never runs into an expired certificate because of it.
+
 0.4.0 (2026-12-06)
 First release package. Development version: not for production servers, not public.
 
@@ -11,5 +22,5 @@ First release package. Development version: not for production servers, not publ
 - Validation files are also written to the server folder Plesk answers /.well-known/pki-validation/ from.
 
 Not in this version: DNS and e-mail validation, certificates for mail and webmail, subdomains and aliases,
-navigation button, pages for the hosting provider, update from inside Plesk, migration from AutoInstall SSL 3.x.
+pages for the hosting provider, update from inside Plesk, migration from AutoInstall SSL 3.x.
 Requires Plesk Obsidian 18.0.60 or newer on Linux.
