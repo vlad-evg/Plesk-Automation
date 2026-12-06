@@ -89,6 +89,33 @@ final class Modules_Sslplugin_Domains implements \SslPlugin\Panel\Domains
         return $best;
     }
 
+    /**
+     * The active DNS zone Plesk keeps for a name: the zone of the owner's domain the name is, or lies under.
+     * Only the owner's own domains are looked at, with or without hosting.
+     */
+    public function zoneFor(string $name): ?pm_Dns_Zone
+    {
+        $own = [];
+        foreach ($this->guard->domains() as $domain) {
+            $own[strtolower($domain->getName())] = $domain;
+        }
+        for ($n = rtrim(strtolower(trim($name)), '.'); substr_count($n, '.') >= 1; $n = substr($n, strpos($n, '.') + 1)) {
+            if (!isset($own[$n])) {
+                continue;
+            }
+            try {
+                $zone = $own[$n]->getDnsZone();
+                if ($zone->isEnabled() && $zone->isMaster() && rtrim(strtolower((string)$zone->getName()), '.') === $n) {
+                    return $zone;
+                }
+            } catch (\Throwable $e) {
+                // no zone of its own (a subdomain kept in the parent's zone): look further up
+            }
+        }
+
+        return null;
+    }
+
     /** @return array<string,pm_Domain> */
     private function map(): array
     {

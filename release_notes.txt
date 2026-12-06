@@ -1,3 +1,21 @@
+0.7.0 (2026-12-06)
+Development version: not for production servers, not public.
+
+- DNS validation. When the customer picks "DNS record" (or orders a wildcard, which can only be proven by
+  DNS), the extension adds the validation record to the domain's DNS zone in Plesk, asks the certificate
+  authority to look, and removes the record once the certificate is issued.
+- A record is only placed when this server really answers for the domain: the name servers the public DNS
+  names for it must be the ones of the Plesk zone. Plesk keeps a zone for every domain by default, also when
+  the DNS lives at a registrar or a DNS provider; in that case the customer is shown the record to add there
+  and a "Check again" button, instead of waiting for a record nobody will ever see.
+- Only the customer's own zones can be changed, only TXT and CNAME records, only names inside the zone.
+- Fixed in the shared code: a DNS record the seller gives as one line ("name CNAME target") was shown as a
+  wrong TXT record; it is now taken apart into type, name and value.
+
+Not in this version: servers where Plesk is a hidden primary and other name servers answer for the domain
+(the record is shown, not placed), validation by e-mail, logo upload, overview for resellers, certificates
+for mail and webmail, subdomains and aliases, update from inside Plesk, migration from AutoInstall SSL 3.x.
+
 0.6.0 (2026-12-06)
 Development version: not for production servers, not public.
 

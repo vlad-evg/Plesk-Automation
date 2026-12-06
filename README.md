@@ -35,6 +35,14 @@ The numbers of the overview and the checks of the settings are the shared `SslPl
 `plib/templates/plesk/`, which `tools/build.sh` puts beside the shared templates. Settings are saved to
 `config.json` in the extension's var folder; the job's own log is `job.log` there (`plib/library/Log.php`).
 
+## DNS validation
+
+`plib/library/ProofZones.php` places the validation record through Plesk's own zone classes (`pm_Dns_Zone`,
+`pm_Dns_Record`), and only when the public DNS names this zone's name servers for the domain (system resolver;
+a public resolver over HTTPS when the server resolves through itself). Plesk hands a changed zone to the name
+server when the request or script has ended, so a record cannot be read back from the name server in the same run.
+Check on the dev server: `plesk bin extension --exec sslplugin dev-dns-check.php <login> <domain> [<other customer's domain>]`.
+
 ## Background job
 
 `plib/scripts/post-install.php` puts `plib/scripts/job.php` into Plesk's scheduler (every ten minutes, as Plesk's

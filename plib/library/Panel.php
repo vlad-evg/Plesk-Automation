@@ -39,6 +39,6 @@ final class Modules_Sslplugin_Panel implements \SslPlugin\Panel\Panel
 
     public function proofZones(): \SslPlugin\Panel\ProofZones
     {
-        return new Modules_Sslplugin_ProofZones();
+        return new Modules_Sslplugin_ProofZones($this->domains);
     }
 }
