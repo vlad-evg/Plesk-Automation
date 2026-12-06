@@ -1,0 +1,15 @@
+0.4.0 (2026-12-06)
+First release package. Development version: not for production servers, not public.
+
+- A customer adds a certificate token, picks the website and the contact, and the certificate is ordered,
+  validated by file, issued and installed without further steps.
+- Background job: Plesk's scheduler moves every certificate on every ten minutes (validation, install,
+  replacement before the end, removal of validation files and unused keys), so nobody has to open the page.
+- Private keys stay in Plesk's own certificate storage of the website. A website is only pointed at an
+  entry once its certificate is there; a failed install puts the previous certificate back.
+- Customers are separated: every domain, key and file is checked against the Plesk user it belongs to.
+- Validation files are also written to the server folder Plesk answers /.well-known/pki-validation/ from.
+
+Not in this version: DNS and e-mail validation, certificates for mail and webmail, subdomains and aliases,
+navigation button, pages for the hosting provider, update from inside Plesk, migration from AutoInstall SSL 3.x.
+Requires Plesk Obsidian 18.0.60 or newer on Linux.
