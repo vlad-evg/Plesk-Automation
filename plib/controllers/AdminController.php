@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+use SslPlugin\View\View;
+use SslPlugin\Web\FormGuard;
+
+/**
+ * The administrator's pages: overview of every customer's certificates, settings, log. Administrator only:
+ * Plesk refuses everybody else before this code runs, and the page checks again by itself.
+ * It only connects the parts; what happens is decided in Modules_Sslplugin_AdminApp.
+ */
+class AdminController extends pm_Controller_Action
+{
+    protected $_accessLevel = 'admin';
+
+    public function init()
+    {
+        parent::init();
+        Modules_Sslplugin_Core::boot();
+        $this->view->pageTitle = 'SSL Certificates';
+    }
+
+    public function indexAction()
+    {
+        $client = pm_Session::getClient();
+        if (!$client->isAdmin()) {
+            throw new pm_Exception('Permission denied.');
+        }
+        $config = Modules_Sslplugin_Core::config();
+        $var    = rtrim(pm_Context::getVarDir(), '/');
+        $guard  = new FormGuard(Modules_Sslplugin_Core::sessionSecret(), 'plesk-admin-' . (int)$client->getId());
+        $view   = new View(Modules_Sslplugin_Core::dir() . '/templates', [
+            'self'  => pm_Context::getActionUrl('admin', 'index'),
+            'pages' => pm_Context::getActionUrl('index', 'index'),
+            'guard' => $guard,
+        ]);
+
+        try {
+            $request = $this->getRequest();
+            $app     = new Modules_Sslplugin_AdminApp(
+                $guard,
+                $view,
+                Modules_Sslplugin_Job::startInBackground(...),
+                Modules_Sslplugin_Job::ownerName(...),
+                Modules_Sslplugin_Job::scheduled(),
+                $var . '/config.json',
+                $var . '/index.json',
+                Modules_Sslplugin_Log::file(),
+                Modules_Sslplugin_Core::version(),
+            );
+            $content = $app->handle($request->isPost() ? 'POST' : 'GET', $request->getQuery(), $request->getPost());
+            $config  = Modules_Sslplugin_Core::config(); // a colour saved a moment ago shows at once
+        } catch (Throwable $e) {
+            pm_Log::err('sslplugin admin: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            $content = $view->render('cpanel/problem', ['title' => 'Something went wrong', 'text' => 'The page could not be shown. The detail is in Plesk\'s log (panel.log).', 'code' => 'ADMIN-PAGE']);
+        }
+
+        $css = rtrim(pm_Context::getHtdocsDir(), '/') . '/assets/sslplugin.css';
+        $this->view->content    = $content;
+        $this->view->stylesheet = pm_Context::getBaseUrl() . 'assets/sslplugin.css?v=' . rawurlencode(Modules_Sslplugin_Core::version() . '-' . (string)(@filemtime($css) ?: 0));
+        $this->view->accent     = $config->accentColour();
+        $this->view->brand      = '';
+        $this->view->wide       = true;
+        // the same frame as the customer pages
+        $this->_helper->viewRenderer->setNoRender();
+        $this->renderScript('index/index.phtml');
+    }
+}

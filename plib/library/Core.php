@@ -51,6 +51,17 @@ final class Modules_Sslplugin_Core
         return $folder;
     }
 
+    /**
+     * A secret only this login session knows, to tie our forms to it (on top of Plesk's own forgery check,
+     * whose field the page adds to every form).
+     */
+    public static function sessionSecret(): string
+    {
+        $session = (string)($_COOKIE[session_name()] ?? ($_COOKIE['PLESKSESSID'] ?? ''));
+
+        return $session === '' ? '' : hash('sha256', 'sslplugin|' . $session);
+    }
+
     /** Version of the shared core this build carries. */
     public static function coreVersion(): string
     {

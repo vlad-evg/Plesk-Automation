@@ -33,7 +33,7 @@ class IndexController extends pm_Controller_Action
         $config = Modules_Sslplugin_Core::config();
         $self   = pm_Context::getActionUrl('index', 'index');
         $client = pm_Session::getClient();
-        $guard  = new FormGuard(self::sessionSecret(), 'plesk-' . (int)$client->getId());
+        $guard  = new FormGuard(Modules_Sslplugin_Core::sessionSecret(), 'plesk-' . (int)$client->getId());
         $view   = new View(Modules_Sslplugin_Core::dir() . '/templates', ['self' => $self, 'guard' => $guard]);
 
         try {
@@ -71,16 +71,7 @@ class IndexController extends pm_Controller_Action
         $this->view->stylesheet = pm_Context::getBaseUrl() . 'assets/sslplugin.css?v=' . rawurlencode(Modules_Sslplugin_Core::version() . '-' . (string)(@filemtime($css) ?: 0));
         $this->view->accent     = $config->accentColour();
         $this->view->brand      = $config->brandName();
-    }
-
-    /**
-     * A secret only this login session knows, to tie our forms to it (on top of Plesk's own forgery check,
-     * whose field the page adds to every form).
-     */
-    private static function sessionSecret(): string
-    {
-        $session = (string)($_COOKIE[session_name()] ?? ($_COOKIE['PLESKSESSID'] ?? ''));
-
-        return $session === '' ? '' : hash('sha256', 'sslplugin|' . $session);
+        // the administrator gets a way back to the server-wide pages
+        $this->view->adminUrl   = pm_Session::getClient()->isAdmin() ? pm_Context::getActionUrl('admin', 'index') : '';
     }
 }

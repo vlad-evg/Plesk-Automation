@@ -8,7 +8,18 @@
 $e = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
 ?>
 <link rel="stylesheet" href="<?php echo $e($this->stylesheet); ?>">
-<div class="sp" id="sslplugin-root"<?php echo $this->accent !== '' ? ' style="--sp-accent:' . $e($this->accent) . '"' : ''; ?>>
+<?php if (($this->adminUrl ?? '') !== '') : ?>
+<p class="sp-adminbar"><a href="<?php echo $e($this->adminUrl); ?>">&larr; All customers' certificates, settings and log</a></p>
+<?php endif; ?>
+<style>
+.sp-adminbar{margin:0 0 12px;font-size:13px}
+.sp-log{width:100%;border-collapse:collapse;font-size:13px}
+.sp-log th{text-align:left;font-weight:600;padding:6px 10px 6px 0;border-bottom:1px solid rgba(0,0,0,.12)}
+.sp-log td{padding:6px 10px 6px 0;border-bottom:1px solid rgba(0,0,0,.06);vertical-align:top}
+.sp-log__time{white-space:nowrap;font-variant-numeric:tabular-nums}
+.sp-log__text{word-break:break-word}
+</style>
+<div class="sp<?php echo ($this->wide ?? false) ? ' sp--whm' : ''; ?>" id="sslplugin-root"<?php echo $this->accent !== '' ? ' style="--sp-accent:' . $e($this->accent) . '"' : ''; ?>>
 <?php if ($this->brand !== '') : ?>
     <div class="sp-brand"><span><?php echo $e($this->brand); ?></span></div>
 <?php endif; ?>

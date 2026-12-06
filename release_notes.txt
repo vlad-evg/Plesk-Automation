@@ -1,3 +1,20 @@
+0.6.0 (2026-12-06)
+Development version: not for production servers, not public.
+
+- Pages for the hosting provider (Plesk administrator only), reached from "SSL Certificates" in the
+  administrator's left menu:
+  - Overview: every customer's certificates with status, expiry and last check, what needs attention first;
+    counts of active, in progress, need attention, ending within 30 days and orders to renew; warnings when
+    test mode is on or the background job is missing or late; "Check all customers now".
+  - Settings: name and accent colour the customers see, support and renewal links, e-mail alerts to the
+    customer with an optional copy, test mode. Until now these were set in a file by hand.
+  - Log: the latest background runs and the users whose run failed. No tokens or private keys in it.
+- The administrator still reaches the customer pages (for any website) from the overview, and gets a link back.
+- The overview file is now kept by Plesk user ID, so users whose login is an e-mail address are listed too.
+
+Not in this version: logo upload, overview for resellers, DNS and e-mail validation, certificates for mail
+and webmail, subdomains and aliases, update from inside Plesk, migration from AutoInstall SSL 3.x.
+
 0.5.0 (2026-12-06)
 Development version: not for production servers, not public.
 

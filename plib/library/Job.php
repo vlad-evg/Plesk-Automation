@@ -33,6 +33,9 @@ final class Modules_Sslplugin_Job
 
     private const MARK = 'job.ran';
 
+    /** how a Plesk user is named in the overview file: c<client ID> */
+    private const KEY = 'c';
+
     /**
      * Plesk users that have a certificate list here, the one waiting longest first.
      *
@@ -118,10 +121,12 @@ final class Modules_Sslplugin_Job
                 try {
                     $report = self::runFor($client);
                     $result['ran'] += $report['ran'] ? 1 : 0;
-                    $index[(string)$client->getProperty('login')] = Index::clean($report);
+                    // by client ID, not by login: a Plesk login may be an e-mail address or change later
+                    $index[self::KEY . $id] = Index::clean($report);
                 } catch (Throwable $e) {
                     $result['failed']++;
                     pm_Log::err('sslplugin job, user ' . $id . ': ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+                    Modules_Sslplugin_Log::add('error', self::ownerName(self::KEY . $id) . ': ' . $e->getMessage());
                 }
             }
             if ($result['left'] === 0) {
@@ -133,8 +138,51 @@ final class Modules_Sslplugin_Job
             fclose($lock);
         }
         $result['seconds'] = time() - $start;
+        Modules_Sslplugin_Log::add('run', $result['owners'] . ' customers with certificates, ' . $result['ran'] . ' checked, ' . $result['failed'] . ' failed'
+            . ($result['gone'] > 0 ? ', ' . $result['gone'] . ' no longer in Plesk' : '') . ($result['left'] > 0 ? ', ' . $result['left'] . ' left for the next run' : '') . ', ' . $result['seconds'] . ' s');
 
         return $result;
+    }
+
+    /** The name to show for an entry of the overview file: "Name (login)", or what is left when the user is gone. */
+    public static function ownerName(string $key): string
+    {
+        if (preg_match('/^' . self::KEY . '[1-9][0-9]{0,9}$/', $key) !== 1) {
+            return $key; // a file written by 0.5.0 or older names the login itself
+        }
+        $id = (int)substr($key, strlen(self::KEY));
+        try {
+            $client = pm_Client::getByClientId($id);
+            $name   = trim((string)$client->getProperty('pname'));
+            $login  = (string)$client->getProperty('login');
+
+            return $name !== '' && $name !== $login ? $name . ' (' . $login . ')' : $login;
+        } catch (Throwable $e) {
+            return 'Removed user #' . $id;
+        }
+    }
+
+    /** Starts a run now, detached, so the page that asked answers at once. The run's own lock keeps two apart. */
+    public static function startInBackground(): bool
+    {
+        $php    = dirname(rtrim(pm_Context::getPlibDir(), '/'), 3) . '/bin/php';
+        $script = rtrim(pm_Context::getPlibDir(), '/') . '/scripts/job.php';
+        if (!is_file($script) || !is_file($php) || !function_exists('exec')) {
+            return false;
+        }
+        exec('nohup ' . escapeshellarg($php) . ' -dauto_prepend_file=sdk.php ' . escapeshellarg($script) . ' >/dev/null 2>&1 &');
+
+        return true;
+    }
+
+    /** Is the task in Plesk's scheduler. */
+    public static function scheduled(): bool
+    {
+        try {
+            return pm_Scheduler::getInstance()->listTasks() !== [];
+        } catch (Throwable $e) {
+            return false;
+        }
     }
 
     /** The task in Plesk's scheduler: every ten minutes, at minutes of its own so servers do not all call at once. */

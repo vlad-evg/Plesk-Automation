@@ -14,8 +14,11 @@ cp meta.xml "$OUT/"
 cp -r htdocs plib sbin "$OUT/"
 
 git -C "$CORE_REPO" archive "$CORE_REF" src VERSION templates/cpanel templates/parts pages/cpanel/assets | tar -x -C "$OUT/plib/vendor/core"
-rm -rf "$OUT/plib/vendor/core/src/Cpanel" "$OUT/plib/vendor/core/src/Whm" "$OUT/plib/vendor/core/src/Web/CpanelApp.php" "$OUT/plib/vendor/core/src/Web/WhmApp.php"
+# src/Whm stays: the overview numbers and the settings checks are the same for Plesk's administrator pages
+rm -rf "$OUT/plib/vendor/core/src/Cpanel" "$OUT/plib/vendor/core/src/Web/CpanelApp.php" "$OUT/plib/vendor/core/src/Web/WhmApp.php"
 mkdir -p "$OUT/htdocs/assets" && mv "$OUT/plib/vendor/core/pages/cpanel/assets/"* "$OUT/htdocs/assets/" && rm -rf "$OUT/plib/vendor/core/pages"
+# this project's own templates (administrator pages) sit beside the shared ones, so they can use the shared parts
+mv "$OUT/plib/templates/plesk" "$OUT/plib/vendor/core/templates/plesk" && rmdir "$OUT/plib/templates"
 echo "$CORE_REF" > "$OUT/plib/vendor/core/CORE_REF"
 # a release package carries no development scripts
 [ -z "${RELEASE:-}" ] || rm -f "$OUT"/plib/scripts/dev-*.php

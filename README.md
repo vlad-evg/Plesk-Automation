@@ -27,6 +27,14 @@ Plan and tracker: see the "Unified Plesk extension" plan document and tracker sh
 leaves out the domains of a subscription without it, so pages and buttons follow the switch. The background
 job does not ask for it: certificates that exist are kept alive.
 
+## Administrator pages
+
+`plib/controllers/AdminController.php` (administrator only) + `plib/library/AdminApp.php`: overview, settings, log.
+The numbers of the overview and the checks of the settings are the shared `SslPlugin\Whm\Overview` and
+`SslPlugin\Whm\Settings` (the cPanel plugin's WHM side); the page texts are this project's own templates in
+`plib/templates/plesk/`, which `tools/build.sh` puts beside the shared templates. Settings are saved to
+`config.json` in the extension's var folder; the job's own log is `job.log` there (`plib/library/Log.php`).
+
 ## Background job
 
 `plib/scripts/post-install.php` puts `plib/scripts/job.php` into Plesk's scheduler (every ten minutes, as Plesk's
