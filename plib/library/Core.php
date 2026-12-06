@@ -19,6 +19,7 @@ final class Modules_Sslplugin_Core
         }
         require_once self::dir() . '/src/Autoload.php';
         PanelName::set('Plesk');
+        PanelName::setKeyPlace('under Websites & Domains → SSL/TLS Certificates');
         self::$booted = true;
     }
 
@@ -26,6 +27,28 @@ final class Modules_Sslplugin_Core
     public static function dir(): string
     {
         return dirname(__DIR__) . '/vendor/core';
+    }
+
+    /** Server-wide settings of the hosting provider (test mode, name, colour, links): var folder, config.json. */
+    public static function config(): \SslPlugin\Config
+    {
+        self::boot();
+
+        return \SslPlugin\Config::load(rtrim(pm_Context::getVarDir(), '/') . '/config.json');
+    }
+
+    /**
+     * Where the certificate list of one Plesk user is kept: a folder of its own inside the extension's var
+     * folder, readable by Plesk only. Private keys are never stored there (they stay in Plesk's storage).
+     */
+    public static function ownerFolder(int $clientId): string
+    {
+        $folder = rtrim(pm_Context::getVarDir(), '/') . '/owners/' . $clientId;
+        if (!is_dir($folder) && !@mkdir($folder, 0700, true) && !is_dir($folder)) {
+            throw new RuntimeException('The extension cannot write to its own folder.');
+        }
+
+        return $folder;
     }
 
     /** Version of the shared core this build carries. */

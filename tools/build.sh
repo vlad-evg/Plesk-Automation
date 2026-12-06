@@ -11,10 +11,11 @@ OUT=dist/build
 rm -rf dist && mkdir -p "$OUT/plib/vendor/core"
 
 cp meta.xml "$OUT/"
-cp -r htdocs plib _meta "$OUT/" 2>/dev/null || cp -r htdocs plib "$OUT/"
+cp -r htdocs plib sbin "$OUT/"
 
-git -C "$CORE_REPO" archive "$CORE_REF" src VERSION | tar -x -C "$OUT/plib/vendor/core"
-rm -rf "$OUT/plib/vendor/core/src/Cpanel" "$OUT/plib/vendor/core/src/Web" "$OUT/plib/vendor/core/src/Whm"
+git -C "$CORE_REPO" archive "$CORE_REF" src VERSION templates/cpanel templates/parts pages/cpanel/assets | tar -x -C "$OUT/plib/vendor/core"
+rm -rf "$OUT/plib/vendor/core/src/Cpanel" "$OUT/plib/vendor/core/src/Whm" "$OUT/plib/vendor/core/src/Web/CpanelApp.php" "$OUT/plib/vendor/core/src/Web/WhmApp.php"
+mkdir -p "$OUT/htdocs/assets" && mv "$OUT/plib/vendor/core/pages/cpanel/assets/"* "$OUT/htdocs/assets/" && rm -rf "$OUT/plib/vendor/core/pages"
 echo "$CORE_REF" > "$OUT/plib/vendor/core/CORE_REF"
 
 echo "built $(grep -o '<version>[^<]*' meta.xml | cut -d'>' -f2) with core $(cat "$OUT/plib/vendor/core/VERSION") @ $CORE_REF"

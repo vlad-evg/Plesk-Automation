@@ -19,5 +19,5 @@ if [ "$WHAT" = lint ] || [ "$WHAT" = all ]; then
   S "cd $DIR && fail=0; for f in \$(find . -name '*.php' -o -name '*.phtml'); do sudo $PHP -l \"\$f\" >/dev/null 2>/tmp/lint.err || { cat /tmp/lint.err; fail=1; }; done; [ \$fail = 0 ] && echo \"lint OK (\$(find . -name '*.php' -o -name '*.phtml' | wc -l) files)\"; exit \$fail"
 fi
 if [ "$WHAT" = install ] || [ "$WHAT" = all ]; then
-  S "cd $DIR && rm -f ../sslplugin.zip && zip -qr ../sslplugin.zip . && sudo plesk bin extension --install ../sslplugin.zip | tail -1 && sudo plesk bin extension --exec sslplugin check.php"
+  S "cd $DIR && chmod 0755 sbin/* && rm -f ../sslplugin.zip && zip -qr ../sslplugin.zip . && sudo plesk bin extension --install ../sslplugin.zip | tail -1 && sudo plesk bin extension --exec sslplugin check.php"
 fi

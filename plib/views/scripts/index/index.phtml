@@ -1,24 +1,33 @@
-<?php /** @var Zend_View $this */ ?>
-<p>Development build <?php echo $this->escape($this->version); ?>. Certificates can not be ordered here yet.</p>
-
-<?php if ($this->domains === []) : ?>
-    <p>You have no domains yet.</p>
-<?php else : ?>
-    <table class="list">
-        <thead>
-            <tr><th>Domain</th><th>Website</th></tr>
-        </thead>
-        <tbody>
-        <?php foreach ($this->domains as $row) : ?>
-            <tr>
-                <td><?php echo $this->escape($row['name']); ?></td>
-                <td><?php echo $row['hosting'] ? 'Yes' : 'No hosting'; ?></td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table>
+<?php
+/**
+ * The shared pages inside Plesk's frame. $this->content is HTML built by the shared templates, which escape
+ * every value themselves.
+ *
+ * @var Zend_View $this
+ */
+$e = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+?>
+<link rel="stylesheet" href="<?php echo $e($this->stylesheet); ?>">
+<div class="sp" id="sslplugin-root"<?php echo $this->accent !== '' ? ' style="--sp-accent:' . $e($this->accent) . '"' : ''; ?>>
+<?php if ($this->brand !== '') : ?>
+    <div class="sp-brand"><span><?php echo $e($this->brand); ?></span></div>
 <?php endif; ?>
-
-<?php if ($this->isAdmin) : ?>
-    <p class="hint">Extension <?php echo $this->escape($this->version); ?>, shared core <?php echo $this->escape($this->coreVersion); ?>.</p>
-<?php endif; ?>
+<?php echo $this->content; ?>
+</div>
+<script>
+// Plesk refuses any POST without its own forgery token; the shared forms do not know Plesk, so it is added here.
+(function () {
+    var meta = document.getElementById('forgery_protection_token');
+    var token = meta ? meta.getAttribute('content') : '';
+    if (!token) { return; }
+    var forms = document.querySelectorAll('#sslplugin-root form');
+    for (var i = 0; i < forms.length; i++) {
+        if ((forms[i].getAttribute('method') || '').toLowerCase() !== 'post' || forms[i].querySelector('input[name="forgery_protection_token"]')) { continue; }
+        var field = document.createElement('input');
+        field.type = 'hidden';
+        field.name = 'forgery_protection_token';
+        field.value = token;
+        forms[i].appendChild(field);
+    }
+})();
+</script>

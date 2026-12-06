@@ -2,9 +2,19 @@
 
 declare(strict_types=1);
 
+use SslPlugin\Config;
+use SslPlugin\Gateway\Client;
+use SslPlugin\Gateway\CurlTransport;
+use SslPlugin\Store\AccountStore;
+use SslPlugin\Store\ServerId;
+use SslPlugin\View\View;
+use SslPlugin\Web\App;
+use SslPlugin\Web\FormGuard;
+
 /**
- * First page of the extension. For now it only proves the pieces fit: the shared core loads inside the panel
- * and the guard hands each user their own domains.
+ * The customer pages. This controller only connects the parts and hands the result to Plesk's frame; what
+ * happens is decided in the shared SslPlugin\Web\App, the same code the cPanel plugin shows.
+ * Nothing here names the seller: the customer side is white-label.
  */
 class IndexController extends pm_Controller_Action
 {
@@ -20,16 +30,45 @@ class IndexController extends pm_Controller_Action
 
     public function indexAction()
     {
-        $guard = Modules_Sslplugin_Guard::forSession();
-        $rows  = [];
-        foreach ($guard->domains() as $id => $domain) {
-            $rows[] = ['id' => $id, 'name' => $domain->getDisplayName(), 'hosting' => $domain->hasHosting()];
-        }
-        usort($rows, static fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
+        $config = Modules_Sslplugin_Core::config();
+        $self   = pm_Context::getActionUrl('index', 'index');
+        $client = pm_Session::getClient();
+        $guard  = new FormGuard(self::sessionSecret(), 'plesk-' . (int)$client->getId());
+        $view   = new View(Modules_Sslplugin_Core::dir() . '/templates', ['self' => $self, 'guard' => $guard]);
 
-        $this->view->domains     = $rows;
-        $this->view->isAdmin     = $guard->isAdmin();
-        $this->view->version     = Modules_Sslplugin_Core::version();
-        $this->view->coreVersion = Modules_Sslplugin_Core::coreVersion();
+        try {
+            $request = $this->getRequest();
+            $app     = new App(
+                new AccountStore(Modules_Sslplugin_Core::ownerFolder((int)$client->getId()), ServerId::current()),
+                new Client(new CurlTransport(), $config->environment()),
+                $config,
+                $guard,
+                $view,
+                new Modules_Sslplugin_Panel(new Modules_Sslplugin_Guard($client), (string)$client->getProperty('email')),
+                \SslPlugin\Panel\WebLook::fetch(...),
+            );
+            $content = $app->handle($request->isPost() ? 'POST' : 'GET', $request->getQuery(), $request->getPost());
+        } catch (Throwable $e) {
+            // never a blank page or a PHP error for the customer; the detail goes to Plesk's log
+            pm_Log::err('sslplugin: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            $content = $view->render('cpanel/problem', ['title' => 'Something went wrong', 'text' => 'The page could not be shown.', 'code' => 'PAGE']);
+        }
+
+        $css = rtrim(pm_Context::getHtdocsDir(), '/') . '/assets/sslplugin.css';
+        $this->view->content    = $content;
+        $this->view->stylesheet = pm_Context::getBaseUrl() . 'assets/sslplugin.css?v=' . rawurlencode(Modules_Sslplugin_Core::version() . '-' . (string)(@filemtime($css) ?: 0));
+        $this->view->accent     = $config->accentColour();
+        $this->view->brand      = $config->brandName();
+    }
+
+    /**
+     * A secret only this login session knows, to tie our forms to it (on top of Plesk's own forgery check,
+     * whose field the page adds to every form).
+     */
+    private static function sessionSecret(): string
+    {
+        $session = (string)($_COOKIE[session_name()] ?? ($_COOKIE['PLESKSESSID'] ?? ''));
+
+        return $session === '' ? '' : hash('sha256', 'sslplugin|' . $session);
     }
 }

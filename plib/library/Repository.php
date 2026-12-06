@@ -1,0 +1,188 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Plesk's own certificate storage ("SSL/TLS Certificates" of a domain), limited to the domains the guard
+ * hands out. Private keys stay there and nowhere else: this class reads them when a request is built or a
+ * certificate is installed and never writes them anywhere but back into Plesk.
+ *
+ * Reading goes through Plesk's database (the command line cannot print a stored key); every change goes through
+ * Plesk's own "certificate" and "site" utilities, so Plesk rebuilds the web server configuration itself.
+ */
+final class Modules_Sslplugin_Repository
+{
+    public function __construct(private readonly Modules_Sslplugin_Guard $guard)
+    {
+    }
+
+    /**
+     * Entries in the storage of the owner's domains (of one domain when $domainId is given).
+     *
+     * @return array<int,array{id:int,name:string,domain_id:int,key:string,csr:string,certificate:string,chain:string}>
+     */
+    public function entries(?int $domainId = null): array
+    {
+        $ids = array_keys($this->guard->domains());
+        if ($domainId !== null) {
+            $ids = in_array($domainId, $ids, true) ? [$domainId] : [];
+        }
+        if ($ids === []) {
+            return [];
+        }
+        $rows = pm_Bootstrap::getDbAdapter()->fetchAll(
+            'SELECT c.id, c.name, c.pvt_key, c.csr, c.cert, c.ca_cert, d.id AS domain_id'
+            . ' FROM certificates c JOIN Repository r ON r.component_id = c.id JOIN domains d ON d.cert_rep_id = r.rep_id'
+            . ' WHERE d.id IN (' . implode(',', array_map('intval', $ids)) . ') ORDER BY c.id DESC'
+        );
+        $out = [];
+        foreach ($rows as $row) {
+            $out[] = [
+                'id'          => (int)$row['id'],
+                'name'        => (string)$row['name'],
+                'domain_id'   => (int)$row['domain_id'],
+                'key'         => self::text($row['pvt_key']),
+                'csr'         => self::text($row['csr']),
+                'certificate' => self::text($row['cert']),
+                'chain'       => self::text($row['ca_cert']),
+            ];
+        }
+
+        return $out;
+    }
+
+    /** One entry by its Plesk ID, null when it is not in the storage of one of the owner's domains. */
+    public function entry(int $id): ?array
+    {
+        foreach ($this->entries() as $entry) {
+            if ($entry['id'] === $id) {
+                return $entry;
+            }
+        }
+
+        return null;
+    }
+
+    /** The entry a website uses now, null when it uses none of its own. */
+    public function bound(pm_Domain $domain): ?array
+    {
+        $id = (int)pm_Bootstrap::getDbAdapter()->fetchOne('SELECT certificate_id FROM hosting WHERE dom_id = ?', [(int)$domain->getId()]);
+        if ($id <= 0) {
+            return null;
+        }
+        foreach ($this->entries((int)$domain->getId()) as $entry) {
+            if ($entry['id'] === $id) {
+                return $entry;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Adds an entry and returns it. A key needs a request or a certificate next to it: Plesk takes no bare key.
+     *
+     * @throws Modules_Sslplugin_PleskException
+     */
+    public function create(pm_Domain $domain, string $name, string $key, string $csr = '', string $certificate = '', string $chain = ''): array
+    {
+        $this->utility('--create', $domain, $name, $key, $csr, $certificate, $chain);
+        foreach ($this->entries((int)$domain->getId()) as $entry) {
+            if ($entry['name'] === $name) {
+                return $entry;
+            }
+        }
+        throw new Modules_Sslplugin_PleskException('Plesk did not keep the new private key.');
+    }
+
+    /** Puts the issued certificate next to the key of an existing entry. */
+    public function update(pm_Domain $domain, array $entry, string $certificate, string $chain): void
+    {
+        $this->utility('--update', $domain, $entry['name'], $entry['key'], $entry['csr'], $certificate, $chain);
+    }
+
+    /** False when Plesk keeps the entry (a website still uses it) or it is already gone. */
+    public function remove(pm_Domain $domain, string $name): bool
+    {
+        try {
+            pm_ApiCli::call('certificate', ['--remove', $name, '-domain', $domain->getName()]);
+        } catch (pm_Exception $e) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Makes the website use the entry. Only ever called for an entry that holds a certificate: Plesk accepts
+     * an entry with a key alone, reports success and goes on serving its default certificate.
+     */
+    public function bind(pm_Domain $domain, array $entry): void
+    {
+        if ($entry['certificate'] === '') {
+            throw new Modules_Sslplugin_PleskException('This entry has no certificate yet, so the website cannot use it.');
+        }
+        try {
+            pm_ApiCli::call('site', ['--update', $domain->getName(), '-ssl', 'true', '-certificate-name', $entry['name']]);
+        } catch (pm_Exception $e) {
+            throw new Modules_Sslplugin_PleskException('Plesk could not put the certificate on the website. ' . self::reason($e));
+        }
+    }
+
+    private function utility(string $command, pm_Domain $domain, string $name, string $key, string $csr, string $certificate, string $chain): void
+    {
+        $folder = rtrim(pm_Context::getVarDir(), '/') . '/tmp';
+        if (!is_dir($folder) && !@mkdir($folder, 0700, true) && !is_dir($folder)) {
+            throw new Modules_Sslplugin_PleskException('The extension cannot write to its own folder.');
+        }
+        $files = [];
+        $put   = static function (string $content) use ($folder, &$files): string {
+            $file = $folder . '/' . bin2hex(random_bytes(12));
+            $old  = umask(0077);
+            $ok   = @file_put_contents($file, rtrim($content) . "\n", LOCK_EX);
+            umask($old);
+            if ($ok === false) {
+                throw new Modules_Sslplugin_PleskException('The extension cannot write to its own folder.');
+            }
+
+            return $files[] = $file;
+        };
+        try {
+            $arguments = [$command, $name, '-domain', $domain->getName(), '-key-file', $put($key)];
+            if ($csr !== '') {
+                array_push($arguments, '-csr-file', $put($csr));
+            }
+            if ($certificate !== '') {
+                array_push($arguments, '-cert-file', $put($certificate));
+                if ($chain !== '') {
+                    array_push($arguments, '-cacert-file', $put($chain));
+                }
+            }
+            pm_ApiCli::call('certificate', $arguments);
+        } catch (pm_Exception $e) {
+            throw new Modules_Sslplugin_PleskException('Plesk did not accept the certificate data. ' . self::reason($e));
+        } finally {
+            foreach ($files as $file) {
+                @unlink($file); // the key was on disk for the length of one call, readable by Plesk only
+            }
+        }
+    }
+
+    /** Plesk keeps these columns URL-encoded on some versions and plain on others. */
+    private static function text(mixed $value): string
+    {
+        $value = trim((string)$value);
+        if ($value !== '' && !str_contains($value, "\n") && (str_contains($value, '%0A') || str_contains($value, '-----BEGIN+') || str_starts_with($value, '%2D'))) {
+            $value = trim(urldecode($value));
+        }
+
+        return $value;
+    }
+
+    private static function reason(pm_Exception $e): string
+    {
+        $line = trim((string)preg_replace('/\s+/', ' ', $e->getMessage()));
+
+        return strlen($line) > 300 ? substr($line, 0, 300) . '…' : $line;
+    }
+}
