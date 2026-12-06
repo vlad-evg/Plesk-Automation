@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The wall between customers.
+ *
+ * Extension code runs as Plesk's own user for everybody, so nothing below this class may take a domain from a
+ * request without asking here first. Every page and every background step gets its domains from domains()
+ * or passes the domain through domain(); there is no other way to a pm_Domain in this extension.
+ *
+ * Rule: a customer sees the domains of their own subscriptions; a reseller sees their own domains only (not
+ * their customers'); the administrator sees all.
+ */
+final class Modules_Sslplugin_Guard
+{
+    public function __construct(private readonly pm_Client $client)
+    {
+    }
+
+    public static function forSession(): self
+    {
+        return new self(pm_Session::getClient());
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->client->isAdmin();
+    }
+
+    /**
+     * Every domain the current user may manage here, with hosting or not.
+     *
+     * @return pm_Domain[] keyed by domain ID
+     */
+    public function domains(): array
+    {
+        $list = $this->client->isAdmin() ? pm_Domain::getAllDomains() : pm_Domain::getDomainsByClient($this->client);
+        $out  = [];
+        foreach ($list as $domain) {
+            $out[(int)$domain->getId()] = $domain;
+        }
+
+        return $out;
+    }
+
+    /**
+     * The domain with this ID, when the current user may manage it.
+     *
+     * @throws pm_Exception when the domain does not exist or belongs to somebody else (same message for both,
+     *                      so the answer does not tell whether an ID exists)
+     */
+    public function domain(int $domainId): pm_Domain
+    {
+        if ($domainId > 0 && $this->client->hasAccessToDomain($domainId)) {
+            $domains = $this->domains();
+            if (isset($domains[$domainId])) {
+                return $domains[$domainId];
+            }
+        }
+        throw new pm_Exception('This domain is not available.');
+    }
+}

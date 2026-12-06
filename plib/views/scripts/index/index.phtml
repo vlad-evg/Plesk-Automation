@@ -1,0 +1,24 @@
+<?php /** @var Zend_View $this */ ?>
+<p>Development build <?php echo $this->escape($this->version); ?>. Certificates can not be ordered here yet.</p>
+
+<?php if ($this->domains === []) : ?>
+    <p>You have no domains yet.</p>
+<?php else : ?>
+    <table class="list">
+        <thead>
+            <tr><th>Domain</th><th>Website</th></tr>
+        </thead>
+        <tbody>
+        <?php foreach ($this->domains as $row) : ?>
+            <tr>
+                <td><?php echo $this->escape($row['name']); ?></td>
+                <td><?php echo $row['hosting'] ? 'Yes' : 'No hosting'; ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+<?php endif; ?>
+
+<?php if ($this->isAdmin) : ?>
+    <p class="hint">Extension <?php echo $this->escape($this->version); ?>, shared core <?php echo $this->escape($this->coreVersion); ?>.</p>
+<?php endif; ?>
