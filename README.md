@@ -35,6 +35,14 @@ The numbers of the overview and the checks of the settings are the shared `SslPl
 `plib/templates/plesk/`, which `tools/build.sh` puts beside the shared templates. Settings are saved to
 `config.json` in the extension's var folder; the job's own log is `job.log` there (`plib/library/Log.php`).
 
+## Downloads
+
+The page of an installed certificate offers its files for use elsewhere: certificate, intermediate certificates,
+both together, the private key and a password-protected PFX file. The shared page code makes the file
+(`SslPlugin\Order\Downloads`, from the certificate the website uses); `IndexController::send()` sends it instead
+of a page. Check on the dev server: `tests/manual/walk-download.sh LOGIN RECORD` (`STRANGER=login` also tries
+another customer's session).
+
 ## DNS validation
 
 `plib/library/ProofZones.php` places the validation record through Plesk's own zone classes (`pm_Dns_Zone`,

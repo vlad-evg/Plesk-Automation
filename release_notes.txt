@@ -1,3 +1,21 @@
+0.8.0 (2026-12-08)
+Development version: not for production servers, not public.
+
+- Downloads. The page of an installed certificate has a Download card: the certificate, the intermediate
+  certificates, both together and, behind a warning, the private key and a PFX file protected with a password
+  the customer chooses (for Windows, load balancers, other servers). The files are read from Plesk, from the
+  certificate the website really uses; nothing is kept by the extension.
+- A file with the private key is only ever the answer to the page's own form: a plain link, a stale form or
+  another customer's form gives no file. Files are sent with "do not store" headers.
+- A certificate that was replaced by a newer order offers no downloads (the website does not use it).
+- The set-up page knows how many extra names an order includes: single-name orders no longer offer extra
+  names, multi-name orders show how many are included, and too many names are refused before the order is sent.
+- The extension now runs on the same shared code as the Unified cPanel plugin's main line.
+
+Not in this version: servers where Plesk is a hidden primary and other name servers answer for the domain,
+validation by e-mail, logo upload, overview for resellers, certificates for mail and webmail, subdomains and
+aliases, update from inside Plesk, migration from AutoInstall SSL 3.x.
+
 0.7.1 (2026-12-08)
 Development version: not for production servers, not public.
 

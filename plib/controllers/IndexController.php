@@ -54,7 +54,14 @@ class IndexController extends pm_Controller_Action
                 new Modules_Sslplugin_Panel($limits, (string)$client->getProperty('email')),
                 \SslPlugin\Panel\WebLook::fetch(...),
             );
-            $content = $app->handle($request->isPost() ? 'POST' : 'GET', $request->getQuery(), $request->getPost());
+            $method  = $request->isPost() ? 'POST' : 'GET';
+            // a download is sent instead of a page: no Plesk frame around it
+            $app->offersDownloads = true;
+            $file = $app->download($method, $request->getQuery(), $request->getPost());
+            if ($file !== null) {
+                $this->send($file);
+            }
+            $content = $app->handle($method, $request->getQuery(), $request->getPost());
         } catch (Throwable $e) {
             // never a blank page or a PHP error for the customer; the detail goes to Plesk's log
             pm_Log::err('sslplugin: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
@@ -62,6 +69,27 @@ class IndexController extends pm_Controller_Action
         }
 
         $this->show($content, $config);
+    }
+
+    /**
+     * Sends a file of a certificate and ends the request. Never kept by the browser or anything between:
+     * the file may hold the private key.
+     *
+     * @param array{name:string,type:string,body:string} $file
+     */
+    private function send(array $file): never
+    {
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        header('Content-Type: ' . $file['type']);
+        header('Content-Disposition: attachment; filename="' . preg_replace('/[^A-Za-z0-9._-]/', '_', $file['name']) . '"');
+        header('Content-Length: ' . strlen($file['body']));
+        header('Cache-Control: no-store, private');
+        header('Pragma: no-cache');
+        header('X-Content-Type-Options: nosniff');
+        echo $file['body'];
+        exit;
     }
 
     private function show(string $content, Config $config): void
