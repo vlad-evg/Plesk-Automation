@@ -82,7 +82,10 @@ final class Modules_Sslplugin_Job
         );
 
         try {
-            return $job->run();
+            $report = $job->run();
+            $panel->sites()->mailCatchUp();
+
+            return $report;
         } finally {
             @touch($store->directory() . '/' . self::MARK);
         }

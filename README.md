@@ -45,6 +45,9 @@ The numbers of the overview and the checks of the settings are the shared `SslPl
   (`Installer::targets()`), and never installs on a website the certificate does not name.
 - `Modules_Sslplugin_Sites::install()` binds mail and webmail after the website (`domain_pref --update
   -mail_certificate / -webmail_certificate`) when they had none or the website's previous certificate.
+  Mail stays on the previous certificate while that one names `mail.<domain>`, the new one does not and it is
+  still valid; `mailCatchUp()` (every run of the job) moves mail and webmail off a certificate that has run out,
+  and `Keys::cleanup()` leaves an entry mail still uses.
 - Check on the dev server: `MORE="alias.tld webmail.example.tld" tests/manual/walk-enroll.sh LOGIN DOMAIN < token`.
 
 ## Downloads

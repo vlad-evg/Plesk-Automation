@@ -1,3 +1,18 @@
+0.9.1 (2026-12-08)
+Development version: not for production servers, not public.
+
+- Mail keeps a certificate that names it. When the website gets a new certificate that does not name
+  mail.<domain>, while the previous one did (a wildcard replaced by a multi-name certificate, for example),
+  the mail service stays on the previous certificate as long as that one is valid, so a mail program set to
+  mail.<domain> gets no name warning. Webmail and the website move on as before.
+- When a certificate that mail or webmail still uses has run out, the regular run moves them to the website's
+  current certificate (webmail only when that certificate names it).
+- An older certificate that mail or webmail still uses is not removed from Plesk's storage by the clean-up.
+
+Known limits: when the new certificate is made with the same private key as the previous one, Plesk keeps both
+in one storage entry and mail gets the new certificate with the website; to keep mail.<domain> covered, order
+it as an extra name.
+
 0.9.0 (2026-12-08)
 Development version: not for production servers, not public.
 

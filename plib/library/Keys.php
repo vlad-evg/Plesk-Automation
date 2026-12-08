@@ -107,6 +107,9 @@ final class Modules_Sslplugin_Keys implements \SslPlugin\Panel\Keys
                 continue;
             }
             $domain = $this->domains->domainById($guarded[$id]['domain_id']);
+            if ($domain !== null && $this->repository->usedByMail($domain, (int)$id)) {
+                continue; // mail was left on this older certificate on purpose: it goes when mail has moved on
+            }
             if ($domain !== null && $this->repository->remove($domain, $guarded[$id]['name'])) {
                 $removed[] = $id;
             }

@@ -160,6 +160,12 @@ final class Modules_Sslplugin_Repository
         return (int)$db->fetchOne("SELECT val FROM dom_param WHERE dom_id = ? AND param = 'webmail_certificate_id'", [(int)$domain->getId()]);
     }
 
+    /** Does the mail service or the webmail of the domain use this entry. */
+    public function usedByMail(pm_Domain $domain, int $id): bool
+    {
+        return $id > 0 && ($this->mailBound($domain) === $id || $this->webmailBound($domain) === $id);
+    }
+
     /** Makes the mail service (IMAP, POP3, SMTP) or the webmail of a domain use the entry. */
     public function bindMail(pm_Domain $domain, array $entry, bool $webmail = false): void
     {

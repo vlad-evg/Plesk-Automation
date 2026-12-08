@@ -75,32 +75,92 @@ final class Modules_Sslplugin_Sites implements \SslPlugin\Panel\Sites
 
         $before = $this->repository->bound($site);
         $this->repository->bind($site, $entry);
-        $this->alongside($site, $entry, (int)($before['id'] ?? 0), $certificate);
+        $this->alongside($site, $entry, $before, $certificate);
+    }
+
+    /**
+     * The daily-run side of "mail follows the website": mail or webmail that still uses a certificate of this
+     * domain that has run out moves to the website's certificate, when that one is valid (and, for webmail,
+     * names it). This is what ends the time a mail service was left on its older certificate.
+     *
+     * @return int how many were moved
+     */
+    public function mailCatchUp(): int
+    {
+        $moved = 0;
+        foreach ($this->domains->names() as $name) {
+            try {
+                $site = $this->domains->domainFor($name);
+                $mail = $site === null ? null : $this->repository->mailBound($site);
+                if ($site === null || $mail === null) {
+                    continue;
+                }
+                $now = $this->repository->bound($site);
+                if ($now === null || self::expired($now['certificate'])) {
+                    continue;
+                }
+                $stored = [];
+                foreach ($this->repository->entries((int)$site->getId()) as $candidate) {
+                    $stored[$candidate['id']] = $candidate;
+                }
+                $ranOut = static fn (int $id): bool => $id !== $now['id'] && isset($stored[$id]) && self::expired($stored[$id]['certificate']);
+                if ($ranOut($mail)) {
+                    $this->repository->bindMail($site, $now);
+                    $moved++;
+                }
+                $webmail = $this->repository->webmailBound($site);
+                if ($webmail !== null && $ranOut($webmail) && self::names($now['certificate'], 'webmail.' . strtolower($site->getName()))) {
+                    $this->repository->bindMail($site, $now, true);
+                    $moved++;
+                }
+            } catch (\Throwable $e) {
+                pm_Log::err('sslplugin: mail certificate of ' . $name . ': ' . $e->getMessage());
+            }
+        }
+
+        return $moved;
     }
 
     /**
      * Mail and webmail of the domain follow the website: they get the certificate when they had none, or had
      * the one the website used until now. A certificate the customer chose for mail on purpose stays. Webmail
-     * only gets a certificate that names it. A failure here never undoes the website's certificate.
+     * only gets a certificate that names it. Mail stays on the website's previous certificate when that one
+     * names mail.<domain>, the new one does not and the previous one is still valid: a mail program set to
+     * mail.<domain> would get a name warning otherwise (mailCatchUp() moves it once the old one has run out).
+     * A failure here never undoes the website's certificate.
+     *
+     * @param array{id:int,certificate:string}|null $before the entry the website used until now
      */
-    private function alongside(pm_Domain $site, array $entry, int $before, string $certificate): void
+    private function alongside(pm_Domain $site, array $entry, ?array $before, string $certificate): void
     {
         try {
             $mail = $this->repository->mailBound($site);
             if ($mail === null) {
                 return;
             }
-            $follows = static fn (int $now): bool => ($now === 0 || $now === $before) && $now !== $entry['id'];
-            if ($follows($mail)) {
+            $host    = strtolower($site->getName());
+            $old     = (int)($before['id'] ?? 0);
+            $follows = static fn (int $now): bool => ($now === 0 || $now === $old) && $now !== $entry['id'];
+            $keeps   = $mail !== 0 && $before !== null && !self::names($certificate, 'mail.' . $host)
+                && self::names($before['certificate'], 'mail.' . $host) && !self::expired($before['certificate']);
+            if ($follows($mail) && !$keeps) {
                 $this->repository->bindMail($site, $entry);
             }
             $webmail = $this->repository->webmailBound($site);
-            if ($webmail !== null && $follows($webmail) && self::names($certificate, 'webmail.' . strtolower($site->getName()))) {
+            if ($webmail !== null && $follows($webmail) && self::names($certificate, 'webmail.' . $host)) {
                 $this->repository->bindMail($site, $entry, true);
             }
         } catch (\Throwable $e) {
             pm_Log::err('sslplugin: mail certificate of ' . $site->getName() . ': ' . $e->getMessage());
         }
+    }
+
+    /** True when the certificate has run out or cannot be read. */
+    private static function expired(string $certificate): bool
+    {
+        $data = $certificate === '' ? false : @openssl_x509_parse($certificate);
+
+        return !is_array($data) || (int)($data['validTo_time_t'] ?? 0) <= time();
     }
 
     /** Does the certificate carry this name, itself or through a wildcard one level up. */
