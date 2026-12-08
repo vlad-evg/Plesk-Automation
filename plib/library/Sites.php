@@ -73,7 +73,49 @@ final class Modules_Sslplugin_Sites implements \SslPlugin\Panel\Sites
             $entry = $this->repository->entry($entry['id']) ?? $entry;
         }
 
+        $before = $this->repository->bound($site);
         $this->repository->bind($site, $entry);
+        $this->alongside($site, $entry, (int)($before['id'] ?? 0), $certificate);
+    }
+
+    /**
+     * Mail and webmail of the domain follow the website: they get the certificate when they had none, or had
+     * the one the website used until now. A certificate the customer chose for mail on purpose stays. Webmail
+     * only gets a certificate that names it. A failure here never undoes the website's certificate.
+     */
+    private function alongside(pm_Domain $site, array $entry, int $before, string $certificate): void
+    {
+        try {
+            $mail = $this->repository->mailBound($site);
+            if ($mail === null) {
+                return;
+            }
+            $follows = static fn (int $now): bool => ($now === 0 || $now === $before) && $now !== $entry['id'];
+            if ($follows($mail)) {
+                $this->repository->bindMail($site, $entry);
+            }
+            $webmail = $this->repository->webmailBound($site);
+            if ($webmail !== null && $follows($webmail) && self::names($certificate, 'webmail.' . strtolower($site->getName()))) {
+                $this->repository->bindMail($site, $entry, true);
+            }
+        } catch (\Throwable $e) {
+            pm_Log::err('sslplugin: mail certificate of ' . $site->getName() . ': ' . $e->getMessage());
+        }
+    }
+
+    /** Does the certificate carry this name, itself or through a wildcard one level up. */
+    private static function names(string $certificate, string $host): bool
+    {
+        $data  = @openssl_x509_parse($certificate);
+        $names = [];
+        foreach (explode(',', (string)($data['extensions']['subjectAltName'] ?? '')) as $part) {
+            $part = trim($part);
+            if (stripos($part, 'DNS:') === 0) {
+                $names[] = strtolower(substr($part, 4));
+            }
+        }
+
+        return in_array($host, $names, true) || in_array('*' . substr($host, (int)strpos($host, '.')), $names, true);
     }
 
     public function restore(string $domain, array $previous): bool

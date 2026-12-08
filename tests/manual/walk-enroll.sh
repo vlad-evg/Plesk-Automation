@@ -1,6 +1,6 @@
 #!/bin/bash
 # Manual check, run as root on the Plesk dev server: adds a token and places the order through the real pages.
-#   [PROOF=dns] [WILDCARD=1] [STOP=1] walk-enroll.sh LOGIN DOMAIN < token
+#   [PROOF=dns] [WILDCARD=1] [MORE="alias.tld mail.example.tld"] [STOP=1] walk-enroll.sh LOGIN DOMAIN < token
 # The token is never printed.
 set -uo pipefail
 U="$1"; DOMAIN="$2"; TOK="$(cat)"
@@ -22,9 +22,13 @@ echo "record $ID (Continue leads to configure: $([ -n "$ID" ] && echo yes || ech
 
 echo "== configure (form)"; curl -sk -b "$J" -c "$J" -o "$O" -w '%{http_code} ' "$P?page=configure&id=$ID"; txt 330; echo
 echo "   domains offered: $(grep -o 'name="domain" value="[^"]*"' "$O" | cut -d'"' -f4 | tr '\n' ' ')"
+echo "   extra names offered: $(grep -o 'name="more\[\]" value="[^"]*"' "$O" | cut -d'"' -f4 | tr '
+' ' ')"
+MORE_ARGS=(); for m in ${MORE:-}; do MORE_ARGS+=(--data-urlencode "more[]=$m"); done
 F=$(field); PT=$(plesk_token)
 echo "== configure (bad contact)"; curl -sk -b "$J" -c "$J" -o "$O" -w '%{http_code} ' --data-urlencode "forgery_protection_token=$PT" --data-urlencode "sp_form=$F" --data-urlencode "domain=$DOMAIN" -d first_name=T -d last_name=Sandbox -d email=nope -d phone=1 "$P?page=configure&id=$ID"; grep -o 'class="sp-error"[^>]*>[^<]*' "$O" | cut -d'>' -f2 | tr '\n' '|'; echo
-echo "== configure (send)"; curl -sk -b "$J" -c "$J" -o "$O" -m 280 -w '%{http_code} %{time_total}s ' --data-urlencode "forgery_protection_token=$PT" --data-urlencode "sp_form=$F" --data-urlencode "domain=$DOMAIN" -d proof="${PROOF:-auto}" -d first_name=Test -d last_name=Sandbox --data-urlencode "email=test@ggssl.com" --data-urlencode "phone=+37100000000" -d key_type="${KEYTYPE:-rsa-2048}" -d wildcard="${WILDCARD:-}" "$P?page=configure&id=$ID"; txt 700; echo
+echo "== configure (send)"; curl -sk -b "$J" -c "$J" -o "$O" -m 280 -w '%{http_code} %{time_total}s ' --data-urlencode "forgery_protection_token=$PT" --data-urlencode "sp_form=$F" --data-urlencode "domain=$DOMAIN" -d proof="${PROOF:-auto}" -d first_name=Test -d last_name=Sandbox --data-urlencode "email=test@ggssl.com" --data-urlencode "phone=+37100000000" -d key_type="${KEYTYPE:-rsa-2048}" -d wildcard="${WILDCARD:-}" "${MORE_ARGS[@]}" "$P?page=configure&id=$ID"; txt 700; echo; grep -o 'class="sp-error"[^>]*>[^<]*' "$O" | cut -d'>' -f2 | tr '
+' '|'
 [ -n "${STOP:-}" ] && { echo "RECORD=$ID"; exit 0; }
 echo "== view again"; curl -sk -b "$J" -c "$J" -o "$O" -w '%{http_code} ' "$P?page=view&id=$ID"; txt 420; echo
 echo "== proof"; grep -o 'class="sp-badge[^>]*>[^<]*' "$O" | cut -d'>' -f2 | tr '\n' '|'; echo; grep -o 'http://[^<]*pki-validation/[^<]*' "$O" | head -2

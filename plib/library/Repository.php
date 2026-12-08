@@ -129,6 +129,50 @@ final class Modules_Sslplugin_Repository
         }
     }
 
+    /**
+     * The entry the mail service of a domain uses: its Plesk ID, 0 when it uses the server's own certificate,
+     * null when the domain has no mail service (a subdomain never has one).
+     */
+    public function mailBound(pm_Domain $domain): ?int
+    {
+        $db     = pm_Bootstrap::getDbAdapter();
+        $params = $db->fetchOne(
+            "SELECT s.parameters_id FROM DomainServices s JOIN domains d ON d.id = s.dom_id"
+            . " WHERE s.dom_id = ? AND s.type = 'mail' AND s.status = 0 AND d.parentDomainId = 0",
+            [(int)$domain->getId()]
+        );
+        if ($params === false || $params === null) {
+            return null;
+        }
+
+        return (int)$db->fetchOne("SELECT value FROM Parameters WHERE id = ? AND parameter = 'mail_certificate_id'", [(int)$params]);
+    }
+
+    /** The same for webmail; null when the domain has no webmail. */
+    public function webmailBound(pm_Domain $domain): ?int
+    {
+        $db   = pm_Bootstrap::getDbAdapter();
+        $kind = $db->fetchOne("SELECT val FROM dom_param WHERE dom_id = ? AND param = 'webmail'", [(int)$domain->getId()]);
+        if (in_array(strtolower((string)$kind), ['', 'none'], true)) {
+            return null;
+        }
+
+        return (int)$db->fetchOne("SELECT val FROM dom_param WHERE dom_id = ? AND param = 'webmail_certificate_id'", [(int)$domain->getId()]);
+    }
+
+    /** Makes the mail service (IMAP, POP3, SMTP) or the webmail of a domain use the entry. */
+    public function bindMail(pm_Domain $domain, array $entry, bool $webmail = false): void
+    {
+        if ($entry['certificate'] === '') {
+            throw new Modules_Sslplugin_PleskException('This entry has no certificate yet.');
+        }
+        try {
+            pm_ApiCli::call('domain_pref', ['--update', $domain->getName(), $webmail ? '-webmail_certificate' : '-mail_certificate', $entry['name']]);
+        } catch (pm_Exception $e) {
+            throw new Modules_Sslplugin_PleskException('Plesk could not put the certificate on ' . ($webmail ? 'webmail' : 'mail') . '. ' . self::reason($e));
+        }
+    }
+
     private function utility(string $command, pm_Domain $domain, string $name, string $key, string $csr, string $certificate, string $chain): void
     {
         $folder = rtrim(pm_Context::getVarDir(), '/') . '/tmp';

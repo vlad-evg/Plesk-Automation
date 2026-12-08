@@ -11,6 +11,12 @@ final class Modules_Sslplugin_Domains implements \SslPlugin\Panel\Domains
     /** @var array<string,pm_Domain>|null by lower-case name */
     private ?array $byName = null;
 
+    /** @var array<string,pm_Domain>|null aliases, mail and webmail names, to the website each belongs to */
+    private ?array $attached = null;
+
+    /** @var string[] */
+    private array $dnsOnly = [];
+
     public function __construct(private readonly Modules_Sslplugin_Guard $guard, private readonly string $email)
     {
     }
@@ -45,7 +51,10 @@ final class Modules_Sslplugin_Domains implements \SslPlugin\Panel\Domains
         return filter_var($this->email, FILTER_VALIDATE_EMAIL) !== false ? $this->email : '';
     }
 
-    /** The owner's website a certificate name belongs to: the name itself, or the domain behind "www." or "*.". */
+    /**
+     * The owner's website a certificate name belongs to: the name itself, the domain behind "www." or "*.",
+     * or the website an alias, mail or webmail name belongs to.
+     */
     public function domainFor(string $certificateName): ?pm_Domain
     {
         $name = strtolower(trim($certificateName));
@@ -54,11 +63,87 @@ final class Modules_Sslplugin_Domains implements \SslPlugin\Panel\Domains
         if (isset($map[$base])) {
             return $map[$base];
         }
-        if (!str_starts_with($name, '*.') && str_starts_with($name, 'www.') && isset($map[substr($name, 4)])) {
+        if (str_starts_with($name, '*.')) {
+            return null;
+        }
+        if (str_starts_with($name, 'www.') && isset($map[substr($name, 4)])) {
             return $map[substr($name, 4)];
         }
+        $attached = $this->attached();
 
-        return null;
+        return $attached[$name] ?? (str_starts_with($name, 'www.') ? ($attached[substr($name, 4)] ?? null) : null);
+    }
+
+    /**
+     * Names that are no website of their own but belong to one of the owner's websites: its aliases, and the
+     * mail and webmail names of a domain with mail. They can be added to an order as extra names.
+     *
+     * @return string[]
+     */
+    public function extraNames(): array
+    {
+        return array_keys($this->attached());
+    }
+
+    /** No validation file can be served for a webmail name (the webmail program answers there): a DNS record it is. */
+    public function provenByDnsOnly(string $name): bool
+    {
+        $this->attached();
+
+        return in_array(strtolower(trim($name)), $this->dnsOnly, true);
+    }
+
+    /** @return array<string,pm_Domain> name => the website it belongs to */
+    private function attached(): array
+    {
+        if ($this->attached !== null) {
+            return $this->attached;
+        }
+        $map  = $this->map();
+        $byId = [];
+        foreach ($map as $domain) {
+            $byId[(int)$domain->getId()] = $domain;
+        }
+        $out = [];
+        if ($byId === []) {
+            return $this->attached = $out;
+        }
+        $ids = implode(',', array_map('intval', array_keys($byId)));
+        $add = static function (string $name, int $id) use (&$out, $map, $byId): bool {
+            $name = strtolower(trim($name));
+            if ($name === '' || isset($map[$name]) || isset($out[$name]) || !isset($byId[$id])) {
+                return false;
+            }
+            $out[$name] = $byId[$id];
+
+            return true;
+        };
+        try {
+            $db = pm_Bootstrap::getDbAdapter();
+            foreach ($db->fetchAll("SELECT dom_id, name FROM domain_aliases WHERE status = 0 AND web = 'true' AND dom_id IN ($ids) ORDER BY name") as $row) {
+                $add((string)$row['name'], (int)$row['dom_id']);
+            }
+            // mail belongs to a main domain; a subdomain has no mail service of its own
+            $mail = $db->fetchCol(
+                "SELECT d.id FROM domains d JOIN DomainServices s ON s.dom_id = d.id AND s.type = 'mail' AND s.status = 0"
+                . " WHERE d.parentDomainId = 0 AND d.id IN ($ids) ORDER BY d.name"
+            );
+            $webmail = $mail === [] ? [] : $db->fetchPairs(
+                "SELECT dom_id, val FROM dom_param WHERE param = 'webmail' AND dom_id IN (" . implode(',', array_map('intval', $mail)) . ')'
+            );
+            foreach ($mail as $id) {
+                $id   = (int)$id;
+                $host = strtolower($byId[$id]->getName());
+                $add('mail.' . $host, $id);
+                if (!in_array(strtolower((string)($webmail[$id] ?? '')), ['', 'none'], true) && $add('webmail.' . $host, $id)) {
+                    $this->dnsOnly[] = 'webmail.' . $host;
+                }
+            }
+        } catch (\Throwable $e) {
+            pm_Log::err('sslplugin: aliases and mail names: ' . $e->getMessage());
+        }
+
+        return $this->attached = $out;
     }
 
     /** The owner's website with this Plesk ID, null when it is not theirs. */

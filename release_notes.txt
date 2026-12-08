@@ -1,3 +1,27 @@
+0.9.0 (2026-12-08)
+Development version: not for production servers, not public.
+
+- Subdomains. A wildcard certificate is also installed on the subscription's websites one level below it
+  (shop.example.com for *.example.com), when such a website has no certificate of its own. A subdomain added
+  later gets it within a day. A certificate somebody chose for a subdomain is never replaced.
+- Aliases, mail and webmail as extra names. On a multi-name order the set-up page also offers the domain's
+  aliases, mail.<domain> and webmail.<domain>. An alias and a mail name are proven with a file like a website;
+  a webmail name always with a DNS record (the webmail program answers there, no file can be served).
+- Mail and webmail follow the website. When a certificate is installed on a domain, its mail service (IMAP,
+  POP3, SMTP) gets the same certificate if it had none or used the website's previous one. Webmail the same,
+  but only when the certificate names webmail.<domain> (as an extra name or through a wildcard). A certificate
+  the customer chose for mail or webmail on purpose stays.
+- A name that only belongs to a website (an alias, a mail name) never puts a certificate on a website the
+  certificate does not name.
+
+Known limits: mail and webmail are bound when a certificate is installed, so a certificate installed by an
+earlier version gets there with its next renewal; the DNS record for an alias name is shown to add by hand
+(an alias is proven by file automatically); the certificate page lists websites only, not mail and webmail.
+
+Not in this version: servers where Plesk is a hidden primary and other name servers answer for the domain,
+validation by e-mail, logo upload, overview for resellers, update from inside Plesk, migration from
+AutoInstall SSL 3.x.
+
 0.8.0 (2026-12-08)
 Development version: not for production servers, not public.
 

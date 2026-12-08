@@ -35,6 +35,18 @@ The numbers of the overview and the checks of the settings are the shared `SslPl
 `plib/templates/plesk/`, which `tools/build.sh` puts beside the shared templates. Settings are saved to
 `config.json` in the extension's var folder; the job's own log is `job.log` there (`plib/library/Log.php`).
 
+## Subdomains, aliases, mail and webmail
+
+- `Modules_Sslplugin_Domains::domainFor()` maps a certificate name to the website it belongs to: the website
+  itself, `www.`, `*.`, an alias (`domain_aliases`, web on), `mail.<domain>` and `webmail.<domain>` of a main
+  domain with mail. `extraNames()` offers the last three kinds on the set-up page; `provenByDnsOnly()` says
+  which of them need a DNS record (webmail).
+- The shared core installs a wildcard on the websites one level below it that have no certificate of their own
+  (`Installer::targets()`), and never installs on a website the certificate does not name.
+- `Modules_Sslplugin_Sites::install()` binds mail and webmail after the website (`domain_pref --update
+  -mail_certificate / -webmail_certificate`) when they had none or the website's previous certificate.
+- Check on the dev server: `MORE="alias.tld webmail.example.tld" tests/manual/walk-enroll.sh LOGIN DOMAIN < token`.
+
 ## Downloads
 
 The page of an installed certificate offers its files for use elsewhere: certificate, intermediate certificates,
