@@ -1,3 +1,12 @@
+0.7.1 (2026-12-08)
+Development version: not for production servers, not public.
+
+- Fixed: two certificates of one customer for the same website (for example a single-name certificate and a
+  wildcard added later) took turns. Each stayed marked as installed, and at its daily check the one that was
+  not in use put itself back over the other. Now the certificate added last keeps the website; the earlier one
+  is shown as "Replaced", is no longer installed or replaced, and can be removed from the list.
+- A certificate that covers several websites and loses only one of them keeps the others.
+
 0.7.0 (2026-12-06)
 Development version: not for production servers, not public.
 
