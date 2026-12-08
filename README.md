@@ -52,6 +52,9 @@ The numbers of the overview and the checks of the settings are the shared `SslPl
   another valid certificate (record field `away`, status "Not in use", page action `takeback`);
   `Sites::hints()` + `Repository::keepSecured()` show SSL It!'s "Keep websites secured" (subscription property
   `urn:ext:sslit:plan-item-sdk:keep-secured`). Check: `tests/manual/walk-away.sh LOGIN RECORD [back]`.
+- Reissue and renewal: `tests/manual/walk-reissue.sh LOGIN RECORD` (`MORE="..."` changes the extra names,
+  `STOP=1` only shows the page) and `tests/manual/walk-renew.sh LOGIN OLD_RECORD < new-token`. Alert mails are
+  sent from `Modules_Sslplugin_Job::sender()` (the Plesk administrator's address).
 - Check on the dev server: `MORE="alias.tld webmail.example.tld" tests/manual/walk-enroll.sh LOGIN DOMAIN < token`.
 
 ## Downloads

@@ -29,7 +29,9 @@ final class Modules_Sslplugin_Panel implements \SslPlugin\Panel\Panel
 
     public function sites(): \SslPlugin\Panel\Sites
     {
-        return new Modules_Sslplugin_Sites($this->repository, $this->domains);
+        $brand = Modules_Sslplugin_Core::config()->brandName();
+
+        return new Modules_Sslplugin_Sites($this->repository, $this->domains, $brand !== '' ? $brand : 'SSL plugin');
     }
 
     public function proofFiles(): \SslPlugin\Panel\ProofFiles

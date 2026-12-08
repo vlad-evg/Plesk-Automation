@@ -178,7 +178,9 @@ final class Modules_Sslplugin_Sites implements \SslPlugin\Panel\Sites
             $follows = static fn (int $now): bool => ($now === 0 || $now === $old) && $now !== $entry['id'];
             $keeps   = $mail !== 0 && $before !== null && !self::names($certificate, 'mail.' . $host)
                 && self::names($before['certificate'], 'mail.' . $host) && !self::expired($before['certificate']);
-            if ($follows($mail) && !$keeps) {
+            // mail that was left on an older certificate of ours comes along once a new one names mail.<domain>
+            $returns = $mail !== 0 && $mail !== $entry['id'] && self::names($certificate, 'mail.' . $host) && $this->ours($mail);
+            if (($follows($mail) && !$keeps) || $returns) {
                 $this->repository->bindMail($site, $entry);
             }
             $webmail = $this->repository->webmailBound($site);
@@ -188,6 +190,14 @@ final class Modules_Sslplugin_Sites implements \SslPlugin\Panel\Sites
         } catch (\Throwable $e) {
             pm_Log::err('sslplugin: mail certificate of ' . $site->getName() . ': ' . $e->getMessage());
         }
+    }
+
+    /** Was this storage entry made by the extension (they carry its name in front). */
+    private function ours(int $id): bool
+    {
+        $entry = $this->repository->entry($id);
+
+        return $entry !== null && (str_starts_with($entry['name'], $this->label . ' ') || str_starts_with($entry['name'], 'SSL plugin '));
     }
 
     /** True when the certificate has run out or cannot be read. */

@@ -78,7 +78,7 @@ final class Modules_Sslplugin_Job
             new Installer($api, $store, $panel->keys(), $sites, $panel->sites()),
             $keys,
             new Reissuer($api, $store, $keys),
-            new Alerts($store, new SendmailMailer($config->brandName()), static fn (): string => $sites->contactEmail(), $config),
+            new Alerts($store, new SendmailMailer($config->brandName(), '/usr/sbin/sendmail', self::sender()), static fn (): string => $sites->contactEmail(), $config),
         );
 
         try {
@@ -88,6 +88,21 @@ final class Modules_Sslplugin_Job
             return $report;
         } finally {
             @touch($store->directory() . '/' . self::MARK);
+        }
+    }
+
+    /**
+     * The address alert mails come from: the server administrator's, as set in Plesk. The job runs as Plesk's own
+     * system user, which has no mailbox, so mail from it could not be answered and its bounces went nowhere.
+     */
+    public static function sender(): string
+    {
+        try {
+            $email = trim((string)pm_Client::getByLogin('admin')->getProperty('email'));
+
+            return filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : '';
+        } catch (Throwable $e) {
+            return '';
         }
     }
 

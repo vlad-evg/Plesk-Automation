@@ -1,3 +1,21 @@
+0.11.0 (2026-12-08)
+Development version: not for production servers, not public.
+
+- Replace now with other names (from the shared code). On the "Replace this certificate now" page of a
+  multi-name order the extra names can be added or removed within the order's limits; Plesk offers the
+  domain's aliases, mail.<domain> and webmail.<domain> there as on the set-up page.
+- Replacement and renewal run through on Plesk: "Replace now", the automatic replacement before a
+  certificate ends, the warning when the order ends soon and "Renew" with a new token were walked through on
+  the dev server with sandbox orders.
+- Alert e-mails come from the server administrator's address set in Plesk. Until now they came from Plesk's
+  own system user, which has no mailbox: replies and bounces went nowhere.
+- Mail returns to the website's certificate. Mail that was left on an older certificate (0.9.1) moves to a
+  later certificate of the website as soon as that one names mail.<domain>.
+
+Known limits: the warnings are shown on the page and sent by e-mail, not yet as a notification inside Plesk;
+taking over a certificate that was replaced elsewhere and the pause after a server move are not walked
+through on Plesk yet.
+
 0.10.0 (2026-12-08)
 Development version: not for production servers, not public.
 
