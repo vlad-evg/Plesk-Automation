@@ -1,3 +1,21 @@
+0.10.0 (2026-12-08)
+Development version: not for production servers, not public.
+
+- Living next to SSL It! and Let's Encrypt. When a website that had a certificate from here uses another
+  valid certificate now (put there through SSL It!, Let's Encrypt or an upload in Plesk), the regular run no
+  longer puts ours back over it. The certificate stays on the list as "Not in use", its page says which
+  certificate the website uses instead (issuer, valid until) and has a button "Put this certificate back".
+- "Valid" means in date, naming the website and not self-signed. A website left with nothing, with Plesk's
+  default certificate or with one that has run out still gets its certificate back by itself, as before.
+- A new order always takes its website over, whatever certificate is there.
+- The certificate page says when Plesk's "Keep websites secured" is switched on for the subscription.
+  Nothing in SSL It! is ever changed by the extension.
+- Checks before an order (from the shared code): the names are looked at the way the certificate authority
+  will see them, and the set-up page warns before the order is sent when a name does not point here.
+
+Known limits: a certificate from the server administrator's own storage that is put on a website is not seen
+as the customer's choice (the extension reads only the customer's storage), so ours is put back there.
+
 0.9.1 (2026-12-08)
 Development version: not for production servers, not public.
 

@@ -48,6 +48,10 @@ The numbers of the overview and the checks of the settings are the shared `SslPl
   Mail stays on the previous certificate while that one names `mail.<domain>`, the new one does not and it is
   still valid; `mailCatchUp()` (every run of the job) moves mail and webmail off a certificate that has run out,
   and `Keys::cleanup()` leaves an entry mail still uses.
+- Other certificates: `Sites::leavesOtherCertificates()` makes the shared installer leave a website that uses
+  another valid certificate (record field `away`, status "Not in use", page action `takeback`);
+  `Sites::hints()` + `Repository::keepSecured()` show SSL It!'s "Keep websites secured" (subscription property
+  `urn:ext:sslit:plan-item-sdk:keep-secured`). Check: `tests/manual/walk-away.sh LOGIN RECORD [back]`.
 - Check on the dev server: `MORE="alias.tld webmail.example.tld" tests/manual/walk-enroll.sh LOGIN DOMAIN < token`.
 
 ## Downloads

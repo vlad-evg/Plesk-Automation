@@ -160,6 +160,23 @@ final class Modules_Sslplugin_Repository
         return (int)$db->fetchOne("SELECT val FROM dom_param WHERE dom_id = ? AND param = 'webmail_certificate_id'", [(int)$domain->getId()]);
     }
 
+    /** Is SSL It!'s "Keep websites secured" switched on for the subscription this website belongs to. */
+    public function keepSecured(pm_Domain $domain): bool
+    {
+        try {
+            $db   = pm_Bootstrap::getDbAdapter();
+            $main = (int)$db->fetchOne('SELECT IF(webspace_id > 0, webspace_id, id) FROM domains WHERE id = ?', [(int)$domain->getId()]);
+
+            return $main > 0 && strtolower((string)$db->fetchOne(
+                "SELECT p.value FROM Subscriptions s JOIN SubscriptionProperties p ON p.subscription_id = s.id"
+                . " WHERE s.object_type = 'domain' AND s.object_id = ? AND p.name = 'urn:ext:sslit:plan-item-sdk:keep-secured'",
+                [$main]
+            )) === 'true';
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     /** Does the mail service or the webmail of the domain use this entry. */
     public function usedByMail(pm_Domain $domain, int $id): bool
     {

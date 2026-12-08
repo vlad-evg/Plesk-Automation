@@ -40,6 +40,41 @@ final class Modules_Sslplugin_Sites implements \SslPlugin\Panel\Sites
         return $this->current($domain)['fingerprint'] ?? '';
     }
 
+    /**
+     * Plesk gives the customer other ways to put a certificate on a website (SSL It!, Let's Encrypt, an upload):
+     * one that was put there after ours and is valid is their choice and is not replaced by the regular run.
+     */
+    public function leavesOtherCertificates(): bool
+    {
+        return true;
+    }
+
+    /**
+     * What the owner should know about these websites: Plesk's own "Keep websites secured" may act on them.
+     *
+     * @param string[] $names
+     * @return array<int,array{title:string,text:string}>
+     */
+    public function hints(array $names): array
+    {
+        $on = [];
+        foreach ($names as $name) {
+            $site = $this->domains->domainFor((string)$name);
+            if ($site !== null && $this->repository->keepSecured($site)) {
+                $on[] = strtolower($site->getName());
+            }
+        }
+        if ($on === []) {
+            return [];
+        }
+
+        return [[
+            'title' => '"Keep websites secured" is switched on in Plesk',
+            'text'  => 'It is a feature of Plesk (SSL It!) for ' . implode(', ', array_unique($on)) . '. While this certificate is valid it is left alone.'
+                . " Should it run out or be removed, Plesk may put a free certificate from Let's Encrypt on the website; this page then shows that and lets you put this one back.",
+        ]];
+    }
+
     public function install(string $domain, string $certificate, string $key, string $chain): void
     {
         $site = $this->domains->domainFor($domain);
