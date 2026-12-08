@@ -13,6 +13,7 @@ use SslPlugin\Order\Reissuer;
 use SslPlugin\Panel\WebLook;
 use SslPlugin\Store\AccountStore;
 use SslPlugin\Store\ServerId;
+use SslPlugin\Store\StoreData;
 use SslPlugin\Worker\AccountJob;
 use SslPlugin\Worker\Index;
 
@@ -32,6 +33,12 @@ final class Modules_Sslplugin_Job
     public const BUDGET = 420;
 
     private const MARK = 'job.ran';
+
+    /** left by the event listener: Plesk reported a change to a domain or a customer */
+    private const CHANGED = 'sites.changed';
+
+    /** without any event the websites and their owners are looked at this often (seconds) */
+    private const LOOK_EVERY = 86400;
 
     /** how a Plesk user is named in the overview file: c<client ID> */
     private const KEY = 'c';
@@ -61,7 +68,7 @@ final class Modules_Sslplugin_Job
      *
      * @return array{ran:bool,certificates:array<int,array<string,mixed>>}
      */
-    public static function runFor(pm_Client $client): array
+    public static function runFor(pm_Client $client, bool $checkSites = false): array
     {
         $config = Modules_Sslplugin_Core::config();
         $store  = new AccountStore(Modules_Sslplugin_Core::ownerFolder((int)$client->getId()), ServerId::current());
@@ -79,10 +86,11 @@ final class Modules_Sslplugin_Job
             $keys,
             new Reissuer($api, $store, $keys),
             new Alerts($store, new SendmailMailer($config->brandName(), '/usr/sbin/sendmail', self::sender()), static fn (): string => $sites->contactEmail(), $config),
+            $sites,
         );
 
         try {
-            $report = $job->run();
+            $report = $job->run($checkSites);
             $panel->sites()->mailCatchUp();
 
             return $report;
@@ -120,6 +128,12 @@ final class Modules_Sslplugin_Job
             return $result; // the previous run is still going
         }
         $start  = time();
+        // Plesk reported a change (or a day has passed): certificates follow their domain to its new owner,
+        // and every owner's run looks whether its websites are still there
+        $look   = self::lookDue($var);
+        if ($look) {
+            self::reconcile();
+        }
         $owners = self::owners();
         $index  = [];
         $result = ['started' => true, 'owners' => count($owners)] + $result;
@@ -132,12 +146,13 @@ final class Modules_Sslplugin_Job
                 try {
                     $client = pm_Client::getByClientId($id);
                 } catch (Throwable $e) {
-                    $result['gone']++; // the Plesk user was removed; the list is left alone, nothing runs for it
+                    $result['gone']++; // the Plesk user was removed: nothing runs for it, and its data goes
+                    self::forget($id);
 
                     continue;
                 }
                 try {
-                    $report = self::runFor($client);
+                    $report = self::runFor($client, $look);
                     $result['ran'] += $report['ran'] ? 1 : 0;
                     // by client ID, not by login: a Plesk login may be an e-mail address or change later
                     $index[self::KEY . $id] = Index::clean($report);
@@ -160,6 +175,103 @@ final class Modules_Sslplugin_Job
             . ($result['gone'] > 0 ? ', ' . $result['gone'] . ' no longer in Plesk' : '') . ($result['left'] > 0 ? ', ' . $result['left'] . ' left for the next run' : '') . ', ' . $result['seconds'] . ' s');
 
         return $result;
+    }
+
+    /**
+     * Called by the event listener, possibly as root: only leaves the note. The regular run (every ten minutes)
+     * finds it and looks at the websites; nothing is started from inside Plesk's own action.
+     */
+    public static function changed(): void
+    {
+        $note = rtrim(pm_Context::getVarDir(), '/') . '/' . self::CHANGED;
+        @touch($note);
+        @chmod($note, 0666); // made by root at times: Plesk's own user must be able to take it away
+    }
+
+    /** Is a look at the websites due: an event left its note, or the last look is a day ago. Takes the note away. */
+    private static function lookDue(string $var): bool
+    {
+        $note = $var . '/' . self::CHANGED;
+        $last = $var . '/sites.looked';
+        if (!is_file($note) && time() - (int)@filemtime($last) < self::LOOK_EVERY) {
+            return false;
+        }
+        @unlink($note);
+        @touch($last);
+
+        return true;
+    }
+
+    /**
+     * A certificate belongs to whoever owns its website. After a domain or a subscription went to another
+     * customer, its certificates leave the list of the customer who no longer has the domain and join the list
+     * of the one who has it now. Keys and certificates stay where they are, in the domain's storage in Plesk.
+     *
+     * @return int how many certificates changed lists
+     */
+    public static function reconcile(): int
+    {
+        $moved = 0;
+        foreach (self::owners() as $id) {
+            try {
+                $client = pm_Client::getByClientId($id);
+                $mine   = [];
+                foreach ((new Modules_Sslplugin_Guard($client, false))->domains() as $domain) {
+                    $mine[strtolower($domain->getName())] = true;
+                }
+                $from = new AccountStore(Modules_Sslplugin_Core::ownerFolder($id), ServerId::current());
+                foreach ($from->read()->all() as $record) {
+                    $name = strtolower((string)($record->names[0] ?? ''));
+                    $name = str_starts_with($name, '*.') ? substr($name, 2) : $name;
+                    if ($name === '' || isset($mine[$name]) || (str_starts_with($name, 'www.') && isset($mine[substr($name, 4)]))) {
+                        continue;
+                    }
+                    try {
+                        $to = (int)pm_Domain::getByName($name)->getClient()->getId();
+                    } catch (Throwable $e) {
+                        continue; // the domain is gone or renamed: the owner's run says so on the certificate
+                    }
+                    if ($to <= 0 || $to === $id) {
+                        continue;
+                    }
+                    // into the new list first, then out of the old one: a failure in between leaves it in both, never in none
+                    (new AccountStore(Modules_Sslplugin_Core::ownerFolder($to), ServerId::current()))->update(static fn (StoreData $data) => $data->put($record));
+                    $from->update(static fn (StoreData $data) => $data->remove($record->id));
+                    $moved++;
+                    Modules_Sslplugin_Log::add('moved', 'The certificate for ' . (string)$record->names[0] . ' went from ' . self::ownerName(self::KEY . $id) . ' to ' . self::ownerName(self::KEY . $to) . ' with its domain.');
+                }
+            } catch (Throwable $e) {
+                // a removed user (handled by the run) or a list in use: the next look tries again
+            }
+        }
+
+        return $moved;
+    }
+
+    /** The data of a Plesk user that no longer exists: tokens and certificate list go; Plesk removed the rest itself. */
+    private static function forget(int $id): void
+    {
+        try {
+            // only when Plesk's own database says so: a failed lookup alone must never cost anybody their list
+            $rows = pm_Bootstrap::getDbAdapter()->fetchOne('SELECT COUNT(*) FROM clients WHERE id = ?', [$id]);
+            if ($rows === false || $rows === null || (int)$rows !== 0 || (int)pm_Bootstrap::getDbAdapter()->fetchOne('SELECT COUNT(*) FROM clients') < 1) {
+                return;
+            }
+        } catch (Throwable $e) {
+            return;
+        }
+        $folder = rtrim(pm_Context::getVarDir(), '/') . '/owners/' . $id;
+        $inner  = $folder . '/' . AccountStore::DIR_NAME;
+        foreach (is_dir($inner) ? (array)scandir($inner) : [] as $name) {
+            if (is_string($name) && $name !== '.' && $name !== '..' && is_file($inner . '/' . $name)) {
+                @unlink($inner . '/' . $name);
+            }
+        }
+        @rmdir($inner);
+        @rmdir($folder);
+        if (!is_dir($folder)) {
+            Modules_Sslplugin_Log::add('removed', 'The certificate list of removed user #' . $id . ' was cleared.');
+        }
     }
 
     /** The name to show for an entry of the overview file: "Name (login)", or what is left when the user is gone. */

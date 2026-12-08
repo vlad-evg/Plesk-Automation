@@ -1,3 +1,21 @@
+0.12.0 (2026-12-08)
+Development version: not for production servers, not public.
+
+- The extension follows what happens to domains in Plesk. When a domain, a subdomain or an alias is removed
+  or renamed, a domain is moved to another subscription, a subscription gets another owner or a customer is
+  removed, Plesk tells the extension and the next regular run (every ten minutes) acts on it. Without any
+  such message the same look happens once a day.
+- A certificate whose website is gone is no longer shown as installed there. The page says why; when the
+  website comes back the certificate is installed again by itself.
+- A certificate goes with its domain. After a domain or a subscription went to another customer, its
+  certificates leave the list of the previous owner and appear in the list of the new one. The website keeps
+  its certificate the whole time. The activity log on the administrator's page records each move.
+- A removed customer leaves nothing behind. The certificate list and tokens the extension kept for a Plesk
+  user that no longer exists are deleted, after Plesk's own database confirmed the user is gone.
+
+Known limits: backups are not handled yet (a restored subscription is noticed by the daily look only); the
+warnings are shown on the page and sent by e-mail, not yet as a notification inside Plesk.
+
 0.11.0 (2026-12-08)
 Development version: not for production servers, not public.
 
