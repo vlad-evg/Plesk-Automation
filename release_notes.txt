@@ -1,3 +1,12 @@
+0.16.0 (2026-12-09)
+Development version: not for production servers, not public.
+
+- The administrator can upload a logo (Settings, "How your customers see it"): PNG, JPG or WebP up to 1 MB,
+  no SVG. It is made smaller and shown above the customer pages in place of the name. "Remove this logo"
+  takes it away. The same checks as in the cPanel plugin.
+- Walked through on the dev server: an SVG is refused with a message, a PNG is saved and shown on a
+  customer's pages, and it stays when the settings are saved again without a new picture.
+
 0.15.0 (2026-12-09)
 Development version: not for production servers, not public.
 

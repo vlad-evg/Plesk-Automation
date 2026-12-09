@@ -20,7 +20,9 @@ $e = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | EN
 .sp-log__text{word-break:break-word}
 </style>
 <div class="sp<?php echo ($this->wide ?? false) ? ' sp--whm' : ''; ?>" id="sslplugin-root"<?php echo $this->accent !== '' ? ' style="--sp-accent:' . $e($this->accent) . '"' : ''; ?>>
-<?php if ($this->brand !== '') : ?>
+<?php if (($this->logo ?? '') !== '') : ?>
+    <div class="sp-brand"><img src="<?php echo $e($this->logo); ?>" alt="<?php echo $e($this->brand !== '' ? $this->brand : 'Logo'); ?>"></div>
+<?php elseif ($this->brand !== '') : ?>
     <div class="sp-brand"><span><?php echo $e($this->brand); ?></span></div>
 <?php endif; ?>
 <?php echo $this->content; ?>

@@ -99,6 +99,7 @@ class IndexController extends pm_Controller_Action
         $this->view->stylesheet = pm_Context::getBaseUrl() . 'assets/sslplugin.css?v=' . rawurlencode(Modules_Sslplugin_Core::version() . '-' . (string)(@filemtime($css) ?: 0));
         $this->view->accent     = $config->accentColour();
         $this->view->brand      = $config->brandName();
+        $this->view->logo       = $config->logo();
         // the administrator gets a way back to the server-wide pages
         $this->view->adminUrl   = pm_Session::getClient()->isAdmin() ? pm_Context::getActionUrl('admin', 'index') : '';
     }

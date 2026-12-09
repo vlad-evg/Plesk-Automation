@@ -49,7 +49,23 @@ class AdminController extends pm_Controller_Action
                 Modules_Sslplugin_Log::file(),
                 Modules_Sslplugin_Core::version(),
             );
-            $content = $app->handle($request->isPost() ? 'POST' : 'GET', $request->getQuery(), $request->getPost());
+            // an uploaded logo is read here, where PHP knows it really is an upload; the app only sees its content
+            $uploads = [];
+            $file    = $_FILES['logo'] ?? null;
+            if (is_array($file) && is_int($file['error'] ?? null)) {
+                $error = $file['error'];
+                $bytes = '';
+                if ($error === UPLOAD_ERR_OK) {
+                    $path = (string)($file['tmp_name'] ?? '');
+                    if (is_uploaded_file($path) && (int)@filesize($path) <= \SslPlugin\Branding\Logo::MAX_UPLOAD) {
+                        $bytes = (string)@file_get_contents($path);
+                    } else {
+                        $error = UPLOAD_ERR_FORM_SIZE;
+                    }
+                }
+                $uploads['logo'] = ['error' => $error, 'bytes' => $bytes];
+            }
+            $content = $app->handle($request->isPost() ? 'POST' : 'GET', $request->getQuery(), $request->getPost(), $uploads);
             $config  = Modules_Sslplugin_Core::config(); // a colour saved a moment ago shows at once
         } catch (Throwable $e) {
             pm_Log::err('sslplugin admin: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
