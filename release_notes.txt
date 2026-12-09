@@ -1,3 +1,18 @@
+0.12.1 (2026-12-09)
+Development version: not for production servers, not public.
+
+- An order stays with the customer who added its token. 0.12.0 moved a certificate to the new owner's list
+  when its domain went to another customer, together with the order's token and the contact details of the
+  previous owner. That is gone: nothing changes lists any more.
+- What happens after a domain went to another customer: the website keeps its certificate (Plesk moves it
+  with the domain). In the previous owner's list the order is shown as no longer installed, with the reason;
+  it cannot be replaced from there. The new owner sees nothing until they add a token: the same one, when the
+  previous owner hands it over, takes the installed certificate over at once; a new one starts a new order.
+- When the domain comes back, the order is installed again by itself within the hour.
+
+Known limits: a token added for an order that already has its certificate shows "New certificate" without
+its names in the list until the order is replaced or renewed.
+
 0.12.0 (2026-12-08)
 Development version: not for production servers, not public.
 

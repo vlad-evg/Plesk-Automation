@@ -13,7 +13,6 @@ use SslPlugin\Order\Reissuer;
 use SslPlugin\Panel\WebLook;
 use SslPlugin\Store\AccountStore;
 use SslPlugin\Store\ServerId;
-use SslPlugin\Store\StoreData;
 use SslPlugin\Worker\AccountJob;
 use SslPlugin\Worker\Index;
 
@@ -128,12 +127,11 @@ final class Modules_Sslplugin_Job
             return $result; // the previous run is still going
         }
         $start  = time();
-        // Plesk reported a change (or a day has passed): certificates follow their domain to its new owner,
-        // and every owner's run looks whether its websites are still there
+        // Plesk reported a change (or a day has passed): every owner's run looks whether its websites are still
+        // there. An order never changes hands by itself: after a domain went to another customer the order stays
+        // in the list of the customer who added the token, shown as no longer installed. The certificate itself
+        // stays on the website (Plesk moves it with the domain); to manage it the new owner adds a token.
         $look   = self::lookDue($var);
-        if ($look) {
-            self::reconcile();
-        }
         $owners = self::owners();
         $index  = [];
         $result = ['started' => true, 'owners' => count($owners)] + $result;
@@ -200,52 +198,6 @@ final class Modules_Sslplugin_Job
         @touch($last);
 
         return true;
-    }
-
-    /**
-     * A certificate belongs to whoever owns its website. After a domain or a subscription went to another
-     * customer, its certificates leave the list of the customer who no longer has the domain and join the list
-     * of the one who has it now. Keys and certificates stay where they are, in the domain's storage in Plesk.
-     *
-     * @return int how many certificates changed lists
-     */
-    public static function reconcile(): int
-    {
-        $moved = 0;
-        foreach (self::owners() as $id) {
-            try {
-                $client = pm_Client::getByClientId($id);
-                $mine   = [];
-                foreach ((new Modules_Sslplugin_Guard($client, false))->domains() as $domain) {
-                    $mine[strtolower($domain->getName())] = true;
-                }
-                $from = new AccountStore(Modules_Sslplugin_Core::ownerFolder($id), ServerId::current());
-                foreach ($from->read()->all() as $record) {
-                    $name = strtolower((string)($record->names[0] ?? ''));
-                    $name = str_starts_with($name, '*.') ? substr($name, 2) : $name;
-                    if ($name === '' || isset($mine[$name]) || (str_starts_with($name, 'www.') && isset($mine[substr($name, 4)]))) {
-                        continue;
-                    }
-                    try {
-                        $to = (int)pm_Domain::getByName($name)->getClient()->getId();
-                    } catch (Throwable $e) {
-                        continue; // the domain is gone or renamed: the owner's run says so on the certificate
-                    }
-                    if ($to <= 0 || $to === $id) {
-                        continue;
-                    }
-                    // into the new list first, then out of the old one: a failure in between leaves it in both, never in none
-                    (new AccountStore(Modules_Sslplugin_Core::ownerFolder($to), ServerId::current()))->update(static fn (StoreData $data) => $data->put($record));
-                    $from->update(static fn (StoreData $data) => $data->remove($record->id));
-                    $moved++;
-                    Modules_Sslplugin_Log::add('moved', 'The certificate for ' . (string)$record->names[0] . ' went from ' . self::ownerName(self::KEY . $id) . ' to ' . self::ownerName(self::KEY . $to) . ' with its domain.');
-                }
-            } catch (Throwable $e) {
-                // a removed user (handled by the run) or a list in use: the next look tries again
-            }
-        }
-
-        return $moved;
     }
 
     /** The data of a Plesk user that no longer exists: tokens and certificate list go; Plesk removed the rest itself. */

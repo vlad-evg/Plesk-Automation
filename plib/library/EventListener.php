@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * What the extension does when Plesk reports a change to a domain or a customer: it only leaves a note for
  * the regular run, which then looks at every customer's websites (a certificate whose website is gone
- * is no longer shown as installed, a certificate whose domain went to another customer goes with it, the data
+ * is no longer shown as installed, the same for a domain that went to another customer: the order stays with who added it, the data
  * of a removed customer is cleared).
  *
  * Nothing is decided from what the event carries, and nothing else is done here: an event may come from the

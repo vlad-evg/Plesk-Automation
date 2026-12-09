@@ -56,10 +56,12 @@ The numbers of the overview and the checks of the settings are the shared `SslPl
   `STOP=1` only shows the page) and `tests/manual/walk-renew.sh LOGIN OLD_RECORD < new-token`. Alert mails are
   sent from `Modules_Sslplugin_Job::sender()` (the Plesk administrator's address).
 - Changes in Plesk: `plib/library/EventListener.php` (Plesk reads it from `library/`, not `hooks/`; it runs as
-  Plesk's own user also for a root command) only leaves the note `sites.changed`; the next run then calls
-  `Modules_Sslplugin_Job::reconcile()` (certificates follow their domain to its new owner), the core's look at
-  vanished websites, and `forget()` for removed users. Event names seen on 18.0.82: `site_subdomain_update`,
+  Plesk's own user also for a root command) only leaves the note `sites.changed`; the next run then does
+  the core's look at vanished websites and `forget()` for removed users. An order never changes hands: after a
+  domain went to another customer the record stays with the customer who added the token (not installed any
+  more), the certificate stays on the website, and the new owner adds a token to manage it. Event names seen on 18.0.82: `site_subdomain_update`,
   `site_subdomain_move`, `site_move`, `domain_owner_change`, `client_delete`.
+- Check of a token for an order that already has its certificate: `tests/manual/walk-add.sh LOGIN < token`.
 - Check on the dev server: `MORE="alias.tld webmail.example.tld" tests/manual/walk-enroll.sh LOGIN DOMAIN < token`.
 
 ## Downloads
