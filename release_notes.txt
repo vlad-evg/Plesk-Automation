@@ -1,3 +1,15 @@
+0.17.1 (2026-12-09)
+Development version: not for production servers, not public.
+
+- The checks before an order is sent were tried on Plesk one by one, by changing the DNS records of a test
+  zone: a CAA record that allows only another authority, a name that points nowhere, and a name that points
+  to another server (the test file cannot be seen from outside). Each stops the form with its warning and
+  nothing is ordered. With the way left to us and the DNS of the domain on this server, such a name is
+  proven with a DNS record instead and the order goes out with a note.
+- The warning now says that a DNS change made a moment ago can take a while to be seen: the check may still
+  warn after the record was corrected, until the old answer has expired.
+- Not tried: the note for a website behind Cloudflare (needs a real domain there).
+
 0.17.0 (2026-12-09)
 Development version: not for production servers, not public.
 
