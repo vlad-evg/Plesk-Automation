@@ -48,7 +48,22 @@ class AdminController extends pm_Controller_Action
                 $var . '/index.json',
                 Modules_Sslplugin_Log::file(),
                 Modules_Sslplugin_Core::version(),
+                Modules_Sslplugin_Core::logFolder(),
             );
+            // the log as a file is sent instead of a page: no Plesk frame around it
+            $file = $app->download($request->isPost() ? 'POST' : 'GET', $request->getQuery());
+            if ($file !== null) {
+                while (ob_get_level() > 0) {
+                    ob_end_clean();
+                }
+                header('Content-Type: ' . $file['type']);
+                header('Content-Disposition: attachment; filename="' . preg_replace('/[^A-Za-z0-9._-]/', '_', $file['name']) . '"');
+                header('Content-Length: ' . strlen($file['body']));
+                header('Cache-Control: no-store, private');
+                header('X-Content-Type-Options: nosniff');
+                echo $file['body'];
+                exit;
+            }
             // an uploaded logo is read here, where PHP knows it really is an upload; the app only sees its content
             $uploads = [];
             $file    = $_FILES['logo'] ?? null;

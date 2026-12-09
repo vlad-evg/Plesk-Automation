@@ -33,7 +33,8 @@ $ago = static function (int $time): string {
     </div>
     <div class="sp-row">
         <a class="sp-btn" href="<?= $e($pages) ?>">Add or manage certificates</a>
-        <a class="sp-btn" href="<?= $e($self . '?page=log') ?>">Log</a>
+        <a class="sp-btn" href="<?= $e($self . '?page=logs') ?>">Logs</a>
+        <a class="sp-btn" href="<?= $e($self . '?page=log') ?>">Runs</a>
         <a class="sp-btn" href="<?= $e($self . '?page=settings') ?>">Settings</a>
         <form method="post" action="<?= $e($self) ?>">
             <input type="hidden" name="<?= $e($guard::FIELD) ?>" value="<?= $e($guard->token('run')) ?>">

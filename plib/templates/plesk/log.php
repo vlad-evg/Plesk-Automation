@@ -10,7 +10,7 @@
 <a class="sp-back" href="<?= $e($self) ?>">&larr; Overview</a>
 <div class="sp-head">
     <div>
-        <h1 class="sp-title">Log</h1>
+        <h1 class="sp-title">Runs</h1>
         <p class="sp-lead">The latest background runs, newest first. Times are UTC. Tokens and private keys are never written here.</p>
     </div>
 </div>

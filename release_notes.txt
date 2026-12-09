@@ -1,3 +1,16 @@
+0.17.0 (2026-12-09)
+Development version: not for production servers, not public.
+
+- New administrator page "Logs": every call to the certificate service and every noted problem, per customer,
+  newest first, each with its trace ID (the reference the certificate service's support can look up). Filter
+  by customer and "only problems"; "Download" gives the same as a text file for a support request. Entries
+  are kept for 30 days; tokens are shortened and nothing secret is kept.
+- The calls made from a customer's pages and by the background run are both recorded; a page that could not
+  be shown and a run that stopped leave a note.
+- The former "Log" page (what the background runs did) is now called "Runs".
+- Walked through on the dev server: entries of two customers, the filter, the download; a customer cannot
+  open the page.
+
 0.16.0 (2026-12-09)
 Development version: not for production servers, not public.
 

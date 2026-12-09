@@ -36,6 +36,7 @@ class IndexController extends pm_Controller_Action
         $guard  = new FormGuard(Modules_Sslplugin_Core::sessionSecret(), 'plesk-' . (int)$client->getId());
         $view   = new View(Modules_Sslplugin_Core::dir() . '/templates', ['self' => $self, 'guard' => $guard]);
 
+        $log = null;
         try {
             $limits = new Modules_Sslplugin_Guard($client);
             if (!$limits->allowed()) {
@@ -45,9 +46,12 @@ class IndexController extends pm_Controller_Action
                 return;
             }
             $request = $this->getRequest();
+            $store   = new AccountStore(Modules_Sslplugin_Core::ownerFolder((int)$client->getId()), ServerId::current());
+            // every call to the certificate service is noted with its trace ID, for the administrator's log page
+            $log     = new \SslPlugin\Support\ActivityLog($store->directory());
             $app     = new App(
-                new AccountStore(Modules_Sslplugin_Core::ownerFolder((int)$client->getId()), ServerId::current()),
-                new Client(new CurlTransport(), $config->environment()),
+                $store,
+                new Client(new CurlTransport(), $config->environment(), $log->gateway(...)),
                 $config,
                 $guard,
                 $view,
@@ -65,6 +69,7 @@ class IndexController extends pm_Controller_Action
         } catch (Throwable $e) {
             // never a blank page or a PHP error for the customer; the detail goes to Plesk's log
             pm_Log::err('sslplugin: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            $log?->note('error', 'A page could not be shown (' . get_class($e) . ' in ' . basename($e->getFile()) . ':' . $e->getLine() . ')');
             $content = $view->render('cpanel/problem', ['title' => 'Something went wrong', 'text' => 'The page could not be shown.', 'code' => 'PAGE']);
         }
 

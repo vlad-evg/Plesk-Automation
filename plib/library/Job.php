@@ -72,7 +72,8 @@ final class Modules_Sslplugin_Job
         $config = Modules_Sslplugin_Core::config();
         $store  = new AccountStore(Modules_Sslplugin_Core::ownerFolder((int)$client->getId()), ServerId::current());
         $panel  = new Modules_Sslplugin_Panel(new Modules_Sslplugin_Guard($client, false), (string)$client->getProperty('email'));
-        $api    = new Client(new CurlTransport(), $config->environment());
+        $log    = new \SslPlugin\Support\ActivityLog($store->directory());
+        $api    = new Client(new CurlTransport(), $config->environment(), $log->gateway(...));
         $label  = $config->brandName() !== '' ? $config->brandName() : 'SSL plugin';
         $keys   = $panel->keys($label);
         $sites  = $panel->domains();
@@ -93,8 +94,13 @@ final class Modules_Sslplugin_Job
             $panel->sites()->mailCatchUp();
 
             return $report;
+        } catch (Throwable $e) {
+            $log->note('error', 'The background run stopped (' . get_class($e) . ' in ' . basename($e->getFile()) . ':' . $e->getLine() . ')');
+
+            throw $e;
         } finally {
             @touch($store->directory() . '/' . self::MARK);
+            Modules_Sslplugin_Core::collectLog((int)$client->getId(), $log);
         }
     }
 
@@ -221,6 +227,7 @@ final class Modules_Sslplugin_Job
         }
         @rmdir($inner);
         @rmdir($folder);
+        \SslPlugin\Worker\LogBook::forget(Modules_Sslplugin_Core::ownerKey($id), Modules_Sslplugin_Core::logFolder());
         if (!is_dir($folder)) {
             Modules_Sslplugin_Log::add('removed', 'The certificate list of removed user #' . $id . ' was cleared.');
         }

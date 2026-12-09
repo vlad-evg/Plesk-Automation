@@ -56,6 +56,35 @@ final class Modules_Sslplugin_Core
      * A secret only this login session knows, to tie our forms to it (on top of Plesk's own forgery check,
      * whose field the page adds to every form).
      */
+    /** The administrator's copy of the customers' activity logs: one file per customer, written by the background job. */
+    public static function logFolder(): string
+    {
+        return rtrim(pm_Context::getVarDir(), '/') . '/logs';
+    }
+
+    /** The key a customer has in the overview and in the logs. */
+    public static function ownerKey(int $clientId): string
+    {
+        return 'c' . $clientId;
+    }
+
+    /**
+     * Brings a customer's newest activity entries into the administrator's copy. Entries are cut down to known
+     * fields there; whatever goes wrong never fails what called it.
+     */
+    public static function collectLog(int $clientId, \SslPlugin\Support\ActivityLog $log): void
+    {
+        try {
+            $dir = self::logFolder();
+            if (!is_dir($dir)) {
+                @mkdir($dir, 0700, true);
+            }
+            \SslPlugin\Worker\LogBook::merge(self::ownerKey($clientId), \SslPlugin\Worker\LogBook::clean($log->recent(200, time() - 7 * 86400)), $dir);
+        } catch (\Throwable $e) {
+            // the next run brings them
+        }
+    }
+
     public static function sessionSecret(): string
     {
         $session = (string)($_COOKIE[session_name()] ?? ($_COOKIE['PLESKSESSID'] ?? ''));

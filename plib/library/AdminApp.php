@@ -7,6 +7,7 @@ use SslPlugin\View\View;
 use SslPlugin\Web\FormGuard;
 use SslPlugin\Whm\Overview;
 use SslPlugin\Whm\Settings;
+use SslPlugin\Worker\LogBook;
 
 /**
  * The administrator's side: turns a request into the HTML of the content area.
@@ -14,6 +15,8 @@ use SslPlugin\Whm\Settings;
  *   ?page=           every customer's certificates (POST do=run starts a background run now)
  *   ?page=settings   test mode, branding (name, logo, colour), links, validation and e-mail alerts (POST saves)
  *   ?page=log        what the background job did lately
+ *   ?page=logs       every call to the certificate service and every noted problem, per customer
+ *                    (&account= one customer, &problems=1 only problems, &download=1 as a text file)
  *
  * The numbers and the checks of the settings are the shared ones the cPanel plugin uses in WHM
  * (SslPlugin\Whm\Overview, SslPlugin\Whm\Settings); only the wording of the pages is Plesk's own.
@@ -35,7 +38,74 @@ final class Modules_Sslplugin_AdminApp
         private readonly string $indexFile,
         private readonly string $logFile,
         private readonly string $version,
+        private readonly string $logDir = '',
     ) {
+    }
+
+    /**
+     * The log as a text file instead of a page, or null when the request is not for one.
+     *
+     * @param array<string,mixed> $query
+     * @return array{name:string,type:string,body:string}|null
+     */
+    public function download(string $method, array $query): ?array
+    {
+        if (strtoupper($method) !== 'GET' || ($query['page'] ?? '') !== 'logs' || ($query['download'] ?? '') !== '1') {
+            return null;
+        }
+        $filter = $this->logFilter($query);
+        $lines  = [];
+        foreach (LogBook::read($this->logDir, $filter['account'], $filter['problems'], 5000) as $entry) {
+            $lines[] = implode(chr(9), [
+                gmdate('Y-m-d H:i:s', (int)$entry['t']) . ' UTC',
+                $entry['account'] === LogBook::SERVER ? 'server' : $filter['names'][$entry['account']] ?? $entry['account'],
+                $entry['level'],
+                $entry['what'],
+                $entry['status'] > 0 ? (string)$entry['status'] : '',
+                $entry['kind'] === 'gateway' ? $entry['seconds'] . 's' : '',
+                $entry['trace'],
+                $entry['text'],
+            ]);
+        }
+        $head = 'Extension ' . $this->version . ', ' . count($lines) . ' entries, newest first';
+
+        return ['name' => 'ssl-log-' . gmdate('Ymd-His') . '.txt', 'type' => 'text/plain; charset=utf-8', 'body' => implode(PHP_EOL, array_merge([$head], $lines)) . PHP_EOL];
+    }
+
+    /** @param array<string,mixed> $query */
+    private function logs(array $query): string
+    {
+        $filter = $this->logFilter($query);
+
+        return $this->view->render('plesk/logs', [
+            'entries'  => LogBook::read($this->logDir, $filter['account'], $filter['problems'], 300),
+            'accounts' => $filter['accounts'],
+            'account'  => $filter['account'],
+            'problems' => $filter['problems'],
+            'names'    => $filter['names'],
+            'version'  => $this->version,
+        ]);
+    }
+
+    /**
+     * @param array<string,mixed> $query
+     * @return array{account:string,problems:bool,accounts:string[],names:array<string,string>}
+     */
+    private function logFilter(array $query): array
+    {
+        $accounts = $this->logDir !== '' ? LogBook::accounts($this->logDir) : [];
+        $asked    = is_string($query['account'] ?? null) ? $query['account'] : '';
+        $names    = [];
+        foreach ($accounts as $account) {
+            $names[$account] = $account === LogBook::SERVER ? 'Server' : ($this->ownerName)($account);
+        }
+
+        return [
+            'account'  => in_array($asked, $accounts, true) ? $asked : '',
+            'problems' => ($query['problems'] ?? '') === '1',
+            'accounts' => $accounts,
+            'names'    => $names,
+        ];
     }
 
     /**
@@ -47,6 +117,7 @@ final class Modules_Sslplugin_AdminApp
     {
         return match ($query['page'] ?? '') {
             'settings' => $this->settings($method, $post, $uploads),
+            'logs'     => $this->logs($query),
             'log'      => $this->view->render('plesk/log', ['lines' => Modules_Sslplugin_Log::tail(200, $this->logFile), 'version' => $this->version]),
             default    => $this->overview($method, $post),
         };
