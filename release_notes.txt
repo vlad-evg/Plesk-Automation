@@ -1,3 +1,13 @@
+0.18.0 (2026-12-09)
+Development version: not for production servers, not public.
+
+- Administrator's overview: "Check this customer now" on every row runs that customer's check at once
+  (orders asked about again, what is ready proven or installed) and brings the customer's rows up to date,
+  without waiting for the next run of everybody. While a full run is going on the page says so instead.
+- New filter "Needs attention": only certificates with a problem, or that end within 30 days.
+- Every row links to that customer's entries on the Logs page.
+- Walked through on the dev server: the filter, a check of one customer, a customer without certificates.
+
 0.17.2 (2026-12-09)
 Development version: not for production servers, not public.
 

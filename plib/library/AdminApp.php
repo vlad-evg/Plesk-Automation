@@ -39,6 +39,7 @@ final class Modules_Sslplugin_AdminApp
         private readonly string $logFile,
         private readonly string $version,
         private readonly string $logDir = '',
+        private readonly ?\Closure $checkOne = null,
     ) {
     }
 
@@ -119,16 +120,28 @@ final class Modules_Sslplugin_AdminApp
             'settings' => $this->settings($method, $post, $uploads),
             'logs'     => $this->logs($query),
             'log'      => $this->view->render('plesk/log', ['lines' => Modules_Sslplugin_Log::tail(200, $this->logFile), 'version' => $this->version]),
-            default    => $this->overview($method, $post),
+            default    => $this->overview($method, $query, $post),
         };
     }
 
-    /** @param array<string,mixed> $post */
-    private function overview(string $method, array $post): string
+    /**
+     * @param array<string,mixed> $query
+     * @param array<string,mixed> $post
+     */
+    private function overview(string $method, array $query, array $post): string
     {
         $flash = null;
         if (strtoupper($method) === 'POST') {
-            if (($post['do'] ?? '') === 'run' && $this->guard->accepts('run', $method, $post)) {
+            $one = is_string($post['account'] ?? null) ? $post['account'] : '';
+            if (($post['do'] ?? '') === 'check' && $this->checkOne !== null && $this->guard->accepts('check', $method, $post)) {
+                $who   = preg_match('/^[a-z0-9][a-z0-9_.-]{0,31}$/', $one) === 1 ? ($this->ownerName)($one) : 'This customer';
+                $flash = match (($this->checkOne)($one)) {
+                    'done'   => ['tone' => 'success', 'title' => 'Checked', 'text' => $who . ': every order was asked about again, and whatever was ready was proven or installed. The rows below are up to date.'],
+                    'busy'   => ['tone' => 'info', 'title' => 'A run is going on right now', 'text' => 'It checks every customer, this one too. Reload this page in a minute.'],
+                    'gone'   => ['tone' => 'warning', 'title' => 'Nothing to check', 'text' => 'This customer has no certificates here any more.'],
+                    default  => ['tone' => 'danger', 'title' => 'The check stopped', 'text' => $who . ': something went wrong. The Runs page says what; the Logs page shows the calls that were made.'],
+                };
+            } elseif (($post['do'] ?? '') === 'run' && $this->guard->accepts('run', $method, $post)) {
                 $flash = ($this->startRun)()
                     ? ['tone' => 'success', 'title' => 'A run was started', 'text' => 'Every customer is checked now. Reload this page in a minute to see the result.']
                     : ['tone' => 'danger', 'title' => 'The run could not be started', 'text' => 'The next scheduled run will do the same within ten minutes.'];
@@ -143,10 +156,20 @@ final class Modules_Sslplugin_AdminApp
             $names[$row['account']] ??= ($this->ownerName)((string)$row['account']);
             $rows[] = ['owner' => $names[$row['account']]] + $row;
         }
+        // "need attention" = what the counter above the list counts, plus anything that ends within 30 days
+        $attention = ($query['show'] ?? '') === 'attention';
+        $all       = count($rows);
+        if ($attention) {
+            $rows = array_values(array_filter($rows, static fn (array $r): bool => in_array($r['tone'], ['danger', 'warning'], true)
+                || $r['problem'] !== '' || ($r['days'] !== null && $r['days'] <= 30) || (($r['order_days'] ?? null) !== null && $r['order_days'] <= 30)));
+        }
 
         return $this->view->render('plesk/overview', [
             'flash'     => $flash,
             'rows'      => $rows,
+            'all'       => $all,
+            'attention' => $attention,
+            'canCheck'  => $this->checkOne !== null,
             'counts'    => $overview->counts,
             'writtenAt' => $overview->writtenAt,
             'scheduled' => $this->scheduled,

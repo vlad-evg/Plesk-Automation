@@ -192,6 +192,61 @@ final class Modules_Sslplugin_Job
         @chmod($note, 0666); // made by root at times: Plesk's own user must be able to take it away
     }
 
+    /**
+     * One customer's check, asked for by the administrator on the overview: the same run the scheduler does,
+     * for this customer only, and the customer's rows in the overview are brought up to date.
+     *
+     * @return string done | busy (a run is going on, it covers this customer too) | gone | failed
+     */
+    public static function runOne(string $key): string
+    {
+        if (preg_match('/^' . self::KEY . '[1-9][0-9]{0,9}$/', $key) !== 1) {
+            return 'gone';
+        }
+        $id   = (int)substr($key, strlen(self::KEY));
+        $var  = rtrim(pm_Context::getVarDir(), '/');
+        $lock = @fopen($var . '/job.lock', 'c');
+        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+            return 'busy';
+        }
+        try {
+            if (!in_array($id, self::owners(), true)) {
+                return 'gone';
+            }
+            try {
+                $client = pm_Client::getByClientId($id);
+            } catch (Throwable $e) {
+                return 'gone'; // the regular run takes its data away
+            }
+            $rows = Index::clean(self::runFor($client, true));
+            // the overview's file keeps its own time: that says when a run last reached everybody
+            $file = $var . '/index.json';
+            $data = json_decode((string)@file_get_contents($file), true);
+            if (is_array($data) && is_array($data['accounts'] ?? null)) {
+                $data['accounts'][$key] = $rows;
+                $temp = $file . '.' . bin2hex(random_bytes(4)) . '.tmp';
+                $json = json_encode(['written_at' => (int)($data['written_at'] ?? 0), 'accounts' => (object)$data['accounts']], JSON_UNESCAPED_SLASHES);
+                if ($json !== false && @file_put_contents($temp, $json, LOCK_EX) !== false) {
+                    @chmod($temp, 0600);
+                    if (!@rename($temp, $file)) {
+                        @unlink($temp);
+                    }
+                }
+            }
+            Modules_Sslplugin_Log::add('run', self::ownerName($key) . ': checked on the administrator\'s request');
+
+            return 'done';
+        } catch (Throwable $e) {
+            pm_Log::err('sslplugin check, user ' . $id . ': ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            Modules_Sslplugin_Log::add('error', self::ownerName($key) . ': ' . $e->getMessage());
+
+            return 'failed';
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
     /** Is a look at the websites due: an event left its note, or the last look is a day ago. Takes the note away. */
     private static function lookDue(string $var): bool
     {

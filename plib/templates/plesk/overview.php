@@ -73,6 +73,18 @@ $ago = static function (int $time): string {
     </div>
 </div>
 <?php else: ?>
+<div class="sp-row sp-log-filter" role="group" aria-label="Show">
+    <a class="sp-btn<?= !$attention ? ' sp-btn--primary' : '' ?>" href="<?= $e($self) ?>"<?= !$attention ? ' aria-current="page"' : '' ?>>Everything</a>
+    <a class="sp-btn<?= $attention ? ' sp-btn--primary' : '' ?>" href="<?= $e($self . '?show=attention') ?>"<?= $attention ? ' aria-current="page"' : '' ?>>Needs attention</a>
+</div>
+<?php if ($rows === []): ?>
+<div class="sp-card">
+    <div class="sp-empty">
+        <h2 class="sp-subtitle">Nothing needs attention</h2>
+        <p class="sp-lead">No certificate has a problem and none ends within 30 days.</p>
+    </div>
+</div>
+<?php else: ?>
 <div class="sp-card sp-list--whm">
     <div class="sp-list__head" aria-hidden="true">
         <span>Customer</span>
@@ -97,10 +109,22 @@ $ago = static function (int $time): string {
 <?php if ($row['problem'] !== ''): ?>
             <p class="sp-list__problem"><?= $e($row['problem']) ?></p>
 <?php endif; ?>
+            <div class="sp-list__problem sp-row">
+<?php if ($canCheck): ?>
+                <form method="post" action="<?= $e($self . ($attention ? '?show=attention' : '')) ?>">
+                    <input type="hidden" name="<?= $e($guard::FIELD) ?>" value="<?= $e($guard->token('check')) ?>">
+                    <input type="hidden" name="do" value="check">
+                    <input type="hidden" name="account" value="<?= $e($row['account']) ?>">
+                    <button class="sp-btn" type="submit" title="Asks about this customer's orders again now and installs what is ready">Check this customer now</button>
+                </form>
+<?php endif; ?>
+                <a class="sp-btn" href="<?= $e($self . '?' . http_build_query(['page' => 'logs', 'account' => $row['account']])) ?>">Logs</a>
+            </div>
         </li>
 <?php endforeach; ?>
     </ul>
 </div>
+<?php endif; ?>
 <?php endif; ?>
 
 <p class="sp-small sp-muted sp-foot">Version <?= $e($version) ?> &middot; <?= $writtenAt > 0 ? 'Background job last finished ' . $e($ago($writtenAt)) : 'The background job has not finished a run yet' ?></p>
