@@ -19,7 +19,8 @@ final class Modules_Sslplugin_Core
         }
         require_once self::dir() . '/src/Autoload.php';
         PanelName::set('Plesk');
-        PanelName::setKeyPlace('under Websites & Domains → SSL/TLS Certificates');
+        // Plesk refuses a private key on its own: it is added together with its certificate (or its request)
+        PanelName::setKeyPlace('under Websites & Domains → SSL/TLS Certificates, together with the certificate (Plesk takes no key on its own)');
         self::$booted = true;
     }
 

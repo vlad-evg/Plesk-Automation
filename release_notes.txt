@@ -1,3 +1,28 @@
+0.13.0 (2026-12-09)
+Development version: not for production servers, not public.
+
+- A certificate that was replaced somewhere else runs through on Plesk. When the order gets a new certificate
+  with a private key this server does not have (made in the provider's client area or on another server), the
+  website is left alone and the page asks for a decision. All three answers were walked through on the dev
+  server with a sandbox order: "Take over here" (new certificate with a key of this server, installed),
+  "I uploaded the key" (the certificate joins the key and is installed) and "Leave it to the other system"
+  (this server stops replacing and only installs).
+- Plesk takes no private key on its own. The page now says so: the key is added under Websites & Domains →
+  SSL/TLS Certificates together with its certificate.
+- After a server move everything waits until the owner confirms. The list says that the certificates came
+  from another server and nothing is checked, replaced or installed until "this server looks after them" is
+  confirmed; walked through on the dev server.
+- Fixed: a certificate whose website went to another customer was reported, an hour later, as "replaced
+  somewhere else", and then did not return by itself when the website came back (0.12.1). It now says that
+  the website is not part of the account and is installed again once it is.
+- Fixed: a token added for an order that already has its certificate showed "New certificate" without names.
+  The names now come from the certificate.
+- From the shared code, not walked through on Plesk yet: proving a waiting name another way and sending the
+  approval e-mail again.
+
+Known limits: extension data is not part of Plesk backups and migrations yet, so the pause after a server
+move cannot happen on Plesk before that is built.
+
 0.12.1 (2026-12-09)
 Development version: not for production servers, not public.
 

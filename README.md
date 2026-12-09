@@ -62,6 +62,12 @@ The numbers of the overview and the checks of the settings are the shared `SslPl
   more), the certificate stays on the website, and the new owner adds a token to manage it. Event names seen on 18.0.82: `site_subdomain_update`,
   `site_subdomain_move`, `site_move`, `domain_owner_change`, `client_delete`.
 - Check of a token for an order that already has its certificate: `tests/manual/walk-add.sh LOGIN < token`.
+- Replaced somewhere else, managed elsewhere, server move: `tests/manual/walk-takeover.sh LOGIN RECORD
+  [install|elsewhere|here|claim]`. An outside replacement for a sandbox order comes from
+  `plesk bin extension --exec sslplugin dev-outside-reissue.php LOGIN RECORD [KEYFILE]`; Plesk takes a key only
+  with its request or certificate (`plesk bin certificate --create NAME -domain D -key-file F -csr-file F.csr`).
+  A server move is tried by changing `server_id` in the customer's `store.json` (load and write it as JSON,
+  never with sed).
 - Check on the dev server: `MORE="alias.tld webmail.example.tld" tests/manual/walk-enroll.sh LOGIN DOMAIN < token`.
 
 ## Downloads
