@@ -1,3 +1,13 @@
+0.17.2 (2026-12-09)
+Development version: not for production servers, not public.
+
+- Who sees what, checked on the dev server with a reseller, a reseller's customer and additional users:
+  a reseller gets only the domains of their own subscriptions, not their customers'; a reseller's customer
+  gets only their own; neither can open another customer's certificate or the administrator's pages.
+- Additional users of a customer (any role, also "Owner") cannot open the extension: Plesk itself refuses
+  them before the extension runs. Only the account's main login manages certificates for now.
+- No change for existing installations; a development script for this check was added.
+
 0.17.1 (2026-12-09)
 Development version: not for production servers, not public.
 
