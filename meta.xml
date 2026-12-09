@@ -4,7 +4,7 @@
     <name>SSL Plugin</name>
     <description>Order, validate, install and renew SSL certificates with a certificate token.</description>
     <category>security</category>
-    <version>0.18.0</version>
+    <version>0.19.0</version>
     <release>1</release>
     <vendor>GoGetSSL</vendor>
     <url>https://www.gogetssl.com/</url>

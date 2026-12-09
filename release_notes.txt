@@ -1,3 +1,16 @@
+0.19.0 (2026-12-09)
+Development version: not for production servers, not public.
+
+- The server administrator now gets a message in Plesk's own notification list (the bell) each time a
+  customer is sent an alert e-mail about a certificate: which customer, what about, and a button to the
+  overview's "Needs attention" list. Nothing is repeated: one message per alert that went out.
+- Customers and resellers get no such message: Plesk accepts only the administrator as a reader of that
+  list. They keep the e-mail and the notes on their pages.
+- The administrator can mute these messages in the bell's own settings; they stop with the alerts when
+  alerts are switched off in the extension's settings.
+- Checked on the dev server with a test alert through the job's own sender. Not yet seen: a message raised
+  by a real alert of a background run (no order on the dev server was due for one).
+
 0.18.0 (2026-12-09)
 Development version: not for production servers, not public.
 

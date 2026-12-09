@@ -85,7 +85,7 @@ final class Modules_Sslplugin_Job
             new Installer($api, $store, $panel->keys(), $sites, $panel->sites()),
             $keys,
             new Reissuer($api, $store, $keys),
-            new Alerts($store, new SendmailMailer($config->brandName(), '/usr/sbin/sendmail', self::sender()), static fn (): string => $sites->contactEmail(), $config),
+            new Alerts($store, new Modules_Sslplugin_NoticeMailer(new SendmailMailer($config->brandName(), '/usr/sbin/sendmail', self::sender()), self::ownerName(self::KEY . (int)$client->getId())), static fn (): string => $sites->contactEmail(), $config),
             $sites,
         );
 

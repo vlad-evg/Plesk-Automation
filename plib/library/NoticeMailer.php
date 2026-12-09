@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+use SslPlugin\Alert\Mailer;
+
+/**
+ * Sends an alert as before and, once it has gone out, tells the server administrator in Plesk's notification
+ * list which customer was told what. The list never decides anything: when Plesk refuses the message the alert
+ * still counts as sent.
+ */
+final class Modules_Sslplugin_NoticeMailer implements Mailer
+{
+    public function __construct(private readonly Mailer $inner, private readonly string $owner)
+    {
+    }
+
+    public function send(string $to, string $subject, string $body, array $copies = []): bool
+    {
+        if (!$this->inner->send($to, $subject, $body, $copies)) {
+            return false; // it is tried again with the next run: no message per attempt
+        }
+        try {
+            $text = trim((string)preg_replace('/\s+/', ' ', $body));
+            (new pm_Notification())->send(Modules_Sslplugin_Notice_Alert::ID, [
+                // plain words only: the list shows the subject as it is stored
+                'subject' => mb_substr(trim((string)preg_replace('/[<>&"\s]+/', ' ', $this->owner . ': ' . $subject)), 0, 240),
+                'text'    => 'The customer was told by e-mail: ' . mb_substr($text, 0, 600) . (mb_strlen($text) > 600 ? '...' : ''),
+            ]);
+        } catch (Throwable $e) {
+            pm_Log::warn('sslplugin: notification list: ' . get_class($e) . ': ' . $e->getMessage());
+        }
+
+        return true;
+    }
+}
