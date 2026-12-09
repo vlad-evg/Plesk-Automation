@@ -80,7 +80,7 @@ final class Modules_Sslplugin_Job
             $store,
             $api,
             new Enroller($api, $store, $keys),
-            new Prover($api, $store, $sites, $panel->proofFiles(), $panel->proofZones(), WebLook::fetch(...)),
+            new Prover($api, $store, $sites, $panel->proofFiles(), $panel->proofZones(), WebLook::fetch(...), $config),
             new Installer($api, $store, $panel->keys(), $sites, $panel->sites()),
             $keys,
             new Reissuer($api, $store, $keys),
