@@ -1,3 +1,16 @@
+0.13.1 (2026-12-09)
+Development version: not for production servers, not public.
+
+- Proving a waiting name another way runs through on Plesk. While an order waits, each name has "Use another
+  way to prove this name": a file on the website, a DNS record, or an approval e-mail to one of the standard
+  owner addresses of the domain. Walked through on the dev server with a sandbox order that had waited for a
+  DNS record: changed to an approval e-mail, the e-mail sent again, then changed to a file, after which the
+  certificate was issued and installed. An address that is not on the list is refused, and another customer
+  cannot open the page.
+- Fixed: after choosing an approval e-mail the page said "An approval e-mail was sent" without the address.
+  It now names the address the e-mail went to.
+- Not walked through: a wildcard name (no file offered) and a domain whose DNS is kept on this server.
+
 0.13.0 (2026-12-09)
 Development version: not for production servers, not public.
 
