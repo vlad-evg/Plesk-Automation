@@ -65,7 +65,32 @@ class IndexController extends pm_Controller_Action
             if ($file !== null) {
                 $this->send($file);
             }
-            $content = $app->handle($method, $request->getQuery(), $request->getPost());
+            $query = (array)$request->getQuery();
+            $post  = (array)$request->getPost();
+            // Plesk only: the website's redirect to HTTPS and HSTS, below the certificate's page
+            $https = null;
+            $flash = null;
+            $id    = is_string($query['id'] ?? null) ? $query['id'] : '';
+            if (($query['page'] ?? '') === 'view' && $id !== '') {
+                $https = new Modules_Sslplugin_Https($limits, new Modules_Sslplugin_Domains($limits, (string)$client->getProperty('email')));
+                if ($method === 'POST' && ($post['do'] ?? '') === 'https') {
+                    $flash  = $this->switchHttps($https, $store->read()->get($id), $guard, $post);
+                    $method = 'GET'; // the shared page below is only shown
+                    $post   = [];
+                }
+            }
+            $content = $app->handle($method, $query, $post);
+            $record  = $https !== null ? $store->read()->get($id) : null;
+            $sites   = $record !== null ? $https->sites($record) : [];
+            if ($sites !== []) {
+                $content .= $view->render('plesk/https', [
+                    'id'            => $id,
+                    'sites'         => $sites,
+                    'hstsAvailable' => $https->hstsAvailable(),
+                    'test'          => $record->environment !== 'production',
+                    'flash'         => $flash,
+                ]);
+            }
         } catch (Throwable $e) {
             // never a blank page or a PHP error for the customer; the detail goes to Plesk's log
             pm_Log::err('sslplugin: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
@@ -95,6 +120,36 @@ class IndexController extends pm_Controller_Action
         header('X-Content-Type-Options: nosniff');
         echo $file['body'];
         exit;
+    }
+
+    /**
+     * One of the two switches of a website, asked for on the certificate's page.
+     *
+     * @param array<string,mixed> $post
+     * @return array{tone:string,title:string,text:string}
+     */
+    private function switchHttps(Modules_Sslplugin_Https $https, ?\SslPlugin\Store\Record $record, FormGuard $guard, array $post): array
+    {
+        $what = ($post['what'] ?? '') === 'hsts' ? 'hsts' : 'redirect';
+        $on   = ($post['to'] ?? '') === 'on';
+        if ($record === null || !$guard->accepts('https', 'POST', $post)) {
+            return ['tone' => 'warning', 'title' => 'Nothing was changed', 'text' => 'The page was open for too long. Please try again.'];
+        }
+        if ($what === 'hsts' && $on && $record->environment !== 'production') {
+            return ['tone' => 'warning', 'title' => 'Nothing was changed', 'text' => 'HSTS cannot be switched on for a test certificate: browsers do not trust it and would lock visitors out.'];
+        }
+        try {
+            $name = $https->set($record, (int)($post['site'] ?? 0), $what, $on);
+        } catch (Throwable $e) {
+            pm_Log::err('sslplugin: https switch: ' . get_class($e) . ': ' . $e->getMessage());
+
+            return ['tone' => 'danger', 'title' => 'Plesk did not make the change', 'text' => 'Try it in the website\'s own settings in Plesk (Hosting, or SSL/TLS Certificates), or ask your hosting provider.'];
+        }
+        $text = $what === 'hsts'
+            ? ($on ? 'Browsers that visit ' . $name . ' now remember for six months to use HTTPS only.' : 'HSTS is off for ' . $name . '. A browser that already remembered it learns that on its next visit.')
+            : ($on ? 'Visitors who open http://' . $name . ' are sent to https:// now.' : $name . ' can be opened over http:// again.');
+
+        return ['tone' => 'success', 'title' => $what === 'hsts' ? ($on ? 'HSTS is on' : 'HSTS is off') : ($on ? 'The redirect is on' : 'The redirect is off'), 'text' => $text];
     }
 
     private function show(string $content, Config $config): void

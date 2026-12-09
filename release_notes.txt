@@ -1,3 +1,16 @@
+0.20.0 (2026-12-09)
+Development version: not for production servers, not public.
+
+- New card "HTTPS for visitors" on the page of an installed certificate: for each website the certificate
+  is on, the customer can switch the redirect from HTTP to HTTPS and HSTS on or off. Both are Plesk's own
+  settings of the website (hosting settings and the SSL It! extension); the card shows what is on now.
+- Nothing is switched by itself. HSTS is set for six months and is not offered for a test certificate,
+  because browsers would lock visitors out; without Plesk's SSL It! extension only the redirect is shown.
+- Only websites of the certificate that belong to the logged-in customer can be changed.
+- Walked through on the dev server: redirect off and on, HSTS off, the refusal of HSTS for a test
+  certificate, a website that is not on the certificate, another customer. Switching HSTS on through the
+  page was not seen (the dev server has only test certificates); the same Plesk command was run by hand.
+
 0.19.0 (2026-12-09)
 Development version: not for production servers, not public.
 

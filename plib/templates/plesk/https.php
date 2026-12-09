@@ -1,0 +1,50 @@
+<?php
+/**
+ * Plesk, below a certificate's page: the redirect to HTTPS and HSTS of the websites the certificate is on.
+ *
+ * @var \SslPlugin\View\View $this
+ * @var \Closure $e
+ * @var string $self
+ * @var \SslPlugin\Web\FormGuard $guard
+ * @var string $id                 the certificate
+ * @var array<int,array{id:int,name:string,redirect:bool,hsts:bool}> $sites
+ * @var bool $hstsAvailable        Plesk's SSL It! extension is there
+ * @var bool $test                 a test certificate: browsers do not trust it, so HSTS is not offered
+ * @var array{tone:string,title:string,text:string}|null $flash
+ */
+$action = $self . '?' . http_build_query(['page' => 'view', 'id' => $id]);
+$form   = static function (int $site, string $what, bool $on, string $label, bool $primary = false) use ($e, $guard, $action): string {
+    return '<form method="post" action="' . $e($action) . '">'
+        . '<input type="hidden" name="' . $e($guard::FIELD) . '" value="' . $e($guard->token('https')) . '">'
+        . '<input type="hidden" name="do" value="https"><input type="hidden" name="site" value="' . $site . '">'
+        . '<input type="hidden" name="what" value="' . $e($what) . '"><input type="hidden" name="to" value="' . ($on ? 'on' : 'off') . '">'
+        . '<button class="sp-btn' . ($primary ? ' sp-btn--primary' : '') . '" type="submit">' . $e($label) . '</button></form>';
+};
+?>
+<?php if ($flash !== null): ?>
+<?= $this->part('notice', $flash) ?>
+<?php endif; ?>
+<div class="sp-card" id="sp-https">
+    <h2 class="sp-subtitle">HTTPS for visitors</h2>
+    <p class="sp-lead">The certificate makes HTTPS possible; these two switches make visitors use it. They are Plesk's own settings of the website and can also be changed in its hosting and SSL/TLS settings.</p>
+<?php foreach ($sites as $site): ?>
+    <div class="sp-row sp-https__site">
+        <div>
+            <strong><?= $e($site['name']) ?></strong>
+            <div class="sp-small sp-muted">Redirect from HTTP to HTTPS: <strong><?= $site['redirect'] ? 'on' : 'off' ?></strong><?php if ($hstsAvailable): ?> &middot; HSTS: <strong><?= $site['hsts'] ? 'on' : 'off' ?></strong><?php endif; ?></div>
+        </div>
+        <div class="sp-row sp-https__buttons">
+            <?= $form($site['id'], 'redirect', !$site['redirect'], $site['redirect'] ? 'Switch the redirect off' : 'Redirect visitors to HTTPS', !$site['redirect']) ?>
+<?php if ($hstsAvailable && $site['hsts']): ?>
+            <?= $form($site['id'], 'hsts', false, 'Switch HSTS off') ?>
+<?php elseif ($hstsAvailable && !$test): ?>
+            <?= $form($site['id'], 'hsts', true, 'Switch HSTS on') ?>
+<?php endif; ?>
+        </div>
+    </div>
+<?php endforeach; ?>
+    <p class="sp-small sp-muted"><strong>Redirect:</strong> a visitor who opens the http:// address is sent to https://. <strong>HSTS:</strong> browsers remember for six months that this website must be opened over HTTPS and refuse to open it any other way, also when the certificate has run out. Switch HSTS on only when every page of the website works over HTTPS; switching it off later reaches a browser only on its next visit.</p>
+<?php if ($test && $hstsAvailable): ?>
+    <p class="sp-small sp-muted">This is a test certificate that browsers do not trust, so HSTS cannot be switched on for it here.</p>
+<?php endif; ?>
+</div>
