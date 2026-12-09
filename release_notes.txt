@@ -1,3 +1,17 @@
+0.14.0 (2026-12-09)
+Development version: not for production servers, not public.
+
+- A file on the website and a DNS record stay the first ways to prove a name; an approval e-mail is the way
+  out when they do not get through. It is not offered on the set-up page.
+- A DNS record that the certificate authority has not confirmed after 8 hours (65 minutes for a wildcard name)
+  is changed to an approval e-mail by the regular run, once per name. The e-mail goes to admin@ the domain.
+  The owner is told by e-mail and on the certificate page, with the way back: another address, a file, or the
+  DNS record again. A customer who goes back to the DNS record is not changed a second time. Walked through
+  on the dev server with a sandbox order.
+- A validation file that is not accepted after an hour is never changed by itself: the owner gets an e-mail
+  that advises a DNS record or an approval e-mail. Covered by tests, not seen on the dev server.
+- The times are fixed for now (no setting).
+
 0.13.1 (2026-12-09)
 Development version: not for production servers, not public.
 
