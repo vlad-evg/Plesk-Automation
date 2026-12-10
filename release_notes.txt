@@ -1,3 +1,14 @@
+0.21.1 (2026-12-10)
+Development version: not for production servers, not public.
+
+- Fixed: a certificate whose websites had all left the account (for example a wildcard whose only
+  subdomain was removed) was treated like a brand-new one at its next hourly try and put itself on the
+  main domain, also over a certificate that had been put there later. It now comes back like any other
+  earlier certificate: a website that another order of the customer holds, or that uses another valid
+  certificate, is left alone.
+- A certificate that is installed for the very first time still takes its website over, as before.
+- Covered by the shared tests; the case was not staged on the dev server.
+
 0.21.0 (2026-12-10)
 Development version: not for production servers, not public.
 
