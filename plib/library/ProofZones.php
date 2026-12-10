@@ -12,7 +12,8 @@ use SslPlugin\Panel\ProofException;
  * a DNS provider. A record placed in such a zone is never seen by the certificate authority, and the customer
  * would wait for nothing. So a zone only counts as "here" when the name servers the public DNS names for the
  * domain are the ones of this zone (same names, or they point at this server). Otherwise the customer is shown
- * the record to add where the DNS is managed.
+ * the record to add where the DNS is managed; it is placed in the Plesk zone as well (see authority()), in case
+ * the name servers that answer take their records from this server.
  *
  * Zones are only ever taken from the owner's own domains (through the guard), so one customer cannot place a
  * record in another customer's zone.
@@ -22,7 +23,7 @@ final class Modules_Sslplugin_ProofZones implements \SslPlugin\Panel\ProofZones
     public const TYPES = ['TXT', 'CNAME'];
     private const TTL  = 300;
 
-    /** @var array<string,array{zone:string,local:bool}> one lookup per name and request */
+    /** @var array<string,array{zone:string,local:bool,mirror?:bool}> one lookup per name and request */
     private array $known = [];
 
     /** @param (\Closure(string):string[])|null $publicNameServers the name servers the public DNS gives for a name (tests) */
@@ -30,7 +31,13 @@ final class Modules_Sslplugin_ProofZones implements \SslPlugin\Panel\ProofZones
     {
     }
 
-    /** @return array{zone:string,local:bool} zone is '' when Plesk keeps no active zone for the name */
+    /**
+     * 'mirror' says: Plesk keeps this zone although other name servers answer for the domain (or it could not be
+     * told). The record is then placed here as well, for servers that take their zones from Plesk (a hidden
+     * primary, a DNS service fed by an extension), and the customer still sees it.
+     *
+     * @return array{zone:string,local:bool,mirror?:bool} zone is '' when Plesk keeps no active zone for the name
+     */
     public function authority(string $name): array
     {
         $name = self::plain($name);
@@ -48,7 +55,7 @@ final class Modules_Sslplugin_ProofZones implements \SslPlugin\Panel\ProofZones
             $local = false; // when in doubt the customer is shown the record; nothing is placed where nobody looks
         }
 
-        return $this->known[$name] = ['zone' => $zoneName, 'local' => $local];
+        return $this->known[$name] = ['zone' => $zoneName, 'local' => $local, 'mirror' => !$local];
     }
 
     /**

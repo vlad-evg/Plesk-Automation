@@ -1,3 +1,16 @@
+0.21.0 (2026-12-10)
+Development version: not for production servers, not public.
+
+- DNS validation when other name servers answer for the domain (Plesk as a hidden primary, zones synced to
+  a DNS service or to secondary servers): the validation record is now also added to the domain's zone in
+  Plesk, so name servers that take their records from this server get it without anybody's help.
+- The customer still sees the record and "Check again", with the note that it was added here and has to be
+  added where the DNS is managed if those name servers do not take their records from this server. The
+  extension cannot tell which of the two is the case.
+- The record is removed from the Plesk zone after the certificate is issued, like every other proof.
+- Walked through on the dev server with a test order for a domain whose DNS is answered elsewhere: record
+  in the Plesk zone, note and record on the page. Not seen: a server whose zones really are synced out.
+
 0.20.1 (2026-12-10)
 Development version: not for production servers, not public.
 
