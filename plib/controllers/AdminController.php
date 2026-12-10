@@ -8,7 +8,7 @@ use SslPlugin\Web\FormGuard;
 /**
  * The administrator's pages: overview of every customer's certificates, settings, log. Administrator only:
  * Plesk refuses everybody else before this code runs, and the page checks again by itself.
- * It only connects the parts; what happens is decided in Modules_Sslplugin_AdminApp.
+ * It only connects the parts; what happens is decided in Modules_Sslautomation_AdminApp.
  */
 class AdminController extends pm_Controller_Action
 {
@@ -17,7 +17,7 @@ class AdminController extends pm_Controller_Action
     public function init()
     {
         parent::init();
-        Modules_Sslplugin_Core::boot();
+        Modules_Sslautomation_Core::boot();
         $this->view->pageTitle = 'SSL Certificates';
     }
 
@@ -27,10 +27,10 @@ class AdminController extends pm_Controller_Action
         if (!$client->isAdmin()) {
             throw new pm_Exception('Permission denied.');
         }
-        $config = Modules_Sslplugin_Core::config();
+        $config = Modules_Sslautomation_Core::config();
         $var    = rtrim(pm_Context::getVarDir(), '/');
-        $guard  = new FormGuard(Modules_Sslplugin_Core::sessionSecret(), 'plesk-admin-' . (int)$client->getId());
-        $view   = new View(Modules_Sslplugin_Core::dir() . '/templates', [
+        $guard  = new FormGuard(Modules_Sslautomation_Core::sessionSecret(), 'plesk-admin-' . (int)$client->getId());
+        $view   = new View(Modules_Sslautomation_Core::dir() . '/templates', [
             'self'  => pm_Context::getActionUrl('admin', 'index'),
             'pages' => pm_Context::getActionUrl('index', 'index'),
             'guard' => $guard,
@@ -38,18 +38,18 @@ class AdminController extends pm_Controller_Action
 
         try {
             $request = $this->getRequest();
-            $app     = new Modules_Sslplugin_AdminApp(
+            $app     = new Modules_Sslautomation_AdminApp(
                 $guard,
                 $view,
-                Modules_Sslplugin_Job::startInBackground(...),
-                Modules_Sslplugin_Job::ownerName(...),
-                Modules_Sslplugin_Job::scheduled(),
+                Modules_Sslautomation_Job::startInBackground(...),
+                Modules_Sslautomation_Job::ownerName(...),
+                Modules_Sslautomation_Job::scheduled(),
                 $var . '/config.json',
                 $var . '/index.json',
-                Modules_Sslplugin_Log::file(),
-                Modules_Sslplugin_Core::version(),
-                Modules_Sslplugin_Core::logFolder(),
-                Modules_Sslplugin_Job::runOne(...),
+                Modules_Sslautomation_Log::file(),
+                Modules_Sslautomation_Core::version(),
+                Modules_Sslautomation_Core::logFolder(),
+                Modules_Sslautomation_Job::runOne(...),
             );
             // the log as a file is sent instead of a page: no Plesk frame around it
             $file = $app->download($request->isPost() ? 'POST' : 'GET', $request->getQuery());
@@ -82,15 +82,15 @@ class AdminController extends pm_Controller_Action
                 $uploads['logo'] = ['error' => $error, 'bytes' => $bytes];
             }
             $content = $app->handle($request->isPost() ? 'POST' : 'GET', $request->getQuery(), $request->getPost(), $uploads);
-            $config  = Modules_Sslplugin_Core::config(); // a colour saved a moment ago shows at once
+            $config  = Modules_Sslautomation_Core::config(); // a colour saved a moment ago shows at once
         } catch (Throwable $e) {
-            pm_Log::err('sslplugin admin: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            pm_Log::err('sslautomation admin: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
             $content = $view->render('cpanel/problem', ['title' => 'Something went wrong', 'text' => 'The page could not be shown. The detail is in Plesk\'s log (panel.log).', 'code' => 'ADMIN-PAGE']);
         }
 
         $css = rtrim(pm_Context::getHtdocsDir(), '/') . '/assets/sslplugin.css';
         $this->view->content    = $content;
-        $this->view->stylesheet = pm_Context::getBaseUrl() . 'assets/sslplugin.css?v=' . rawurlencode(Modules_Sslplugin_Core::version() . '-' . (string)(@filemtime($css) ?: 0));
+        $this->view->stylesheet = pm_Context::getBaseUrl() . 'assets/sslplugin.css?v=' . rawurlencode(Modules_Sslautomation_Core::version() . '-' . (string)(@filemtime($css) ?: 0));
         $this->view->accent     = $config->accentColour();
         $this->view->brand      = '';
         $this->view->wide       = true;

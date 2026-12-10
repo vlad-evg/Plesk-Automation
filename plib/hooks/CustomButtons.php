@@ -8,7 +8,7 @@ declare(strict_types=1);
  * page checks again by itself, a hidden button is not the protection.
  * Nothing here names the seller: the customer side is white-label.
  */
-class Modules_Sslplugin_CustomButtons extends pm_Hook_CustomButtons
+class Modules_Sslautomation_CustomButtons extends pm_Hook_CustomButtons
 {
     public function getButtons()
     {
@@ -38,7 +38,7 @@ class Modules_Sslplugin_CustomButtons extends pm_Hook_CustomButtons
     public function forUser($options = []): bool
     {
         try {
-            return Modules_Sslplugin_Guard::forSession()->allowed();
+            return Modules_Sslautomation_Guard::forSession()->allowed();
         } catch (Throwable $e) {
             return false;
         }
@@ -49,7 +49,7 @@ class Modules_Sslplugin_CustomButtons extends pm_Hook_CustomButtons
     {
         $id = (int)($options['site_id'] ?? ($options['dom_id'] ?? 0));
         try {
-            Modules_Sslplugin_Guard::forSession()->domain($id);
+            Modules_Sslautomation_Guard::forSession()->domain($id);
 
             return true;
         } catch (Throwable $e) {

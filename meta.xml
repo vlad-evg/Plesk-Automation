@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <module>
-    <id>sslplugin</id>
-    <name>SSL Plugin</name>
+    <id>sslautomation</id>
+    <name>SSL Automation</name>
     <description>Order, validate, install and renew SSL certificates with a certificate token.</description>
     <category>security</category>
-    <version>0.21.1</version>
+    <version>0.22.0</version>
     <release>1</release>
     <vendor>GoGetSSL</vendor>
     <url>https://www.gogetssl.com/</url>

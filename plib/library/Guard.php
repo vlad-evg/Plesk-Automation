@@ -17,9 +17,9 @@ declare(strict_types=1);
  * not ($plan = false): a certificate that is already there keeps being renewed and installed, so switching
  * the permission off never lets a website run into an expired certificate.
  */
-final class Modules_Sslplugin_Guard
+final class Modules_Sslautomation_Guard
 {
-    public const PERMISSION = 'manage_sslplugin';
+    public const PERMISSION = 'manage_sslautomation';
 
     /**
      * @param bool $plan true: only domains whose subscription has the permission (the pages);

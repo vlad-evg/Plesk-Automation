@@ -1,3 +1,18 @@
+0.22.0 (2026-12-10)
+Development version: not for production servers, not public.
+
+- The extension has its final ID: sslautomation (decided 2026-12-10; free in the Plesk Extensions Catalog).
+  Before it was the working name sslplugin. Its pages are now under /modules/sslautomation/, the command
+  line name is "plesk bin extension --exec sslautomation ...", the plan permission is
+  ext_permission_sslautomation_manage_sslautomation, and the name shown in Plesk is "SSL Automation".
+- The package is now called sslautomation_<version>.zip.
+- Plesk treats a new ID as a new extension, so this version does not update an installed sslplugin: install
+  it, copy /usr/local/psa/var/modules/sslplugin/ to /usr/local/psa/var/modules/sslautomation/, then remove
+  sslplugin. Done this way on the dev server: certificates, tokens, settings and logs came along, and the
+  overview, logs, settings, a certificate page with the HTTPS switch and the ownership check were walked
+  again under the new address.
+- No change in what the extension does.
+
 0.21.1 (2026-12-10)
 Development version: not for production servers, not public.
 

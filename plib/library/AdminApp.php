@@ -22,7 +22,7 @@ use SslPlugin\Worker\LogBook;
  * (SslPlugin\Whm\Overview, SslPlugin\Whm\Settings); only the wording of the pages is Plesk's own.
  * Nothing in this class calls Plesk: what it needs from the panel is handed in.
  */
-final class Modules_Sslplugin_AdminApp
+final class Modules_Sslautomation_AdminApp
 {
     /**
      * @param \Closure():bool        $startRun  starts a background run, true when it was started
@@ -119,7 +119,7 @@ final class Modules_Sslplugin_AdminApp
         return match ($query['page'] ?? '') {
             'settings' => $this->settings($method, $post, $uploads),
             'logs'     => $this->logs($query),
-            'log'      => $this->view->render('plesk/log', ['lines' => Modules_Sslplugin_Log::tail(200, $this->logFile), 'version' => $this->version]),
+            'log'      => $this->view->render('plesk/log', ['lines' => Modules_Sslautomation_Log::tail(200, $this->logFile), 'version' => $this->version]),
             default    => $this->overview($method, $query, $post),
         };
     }

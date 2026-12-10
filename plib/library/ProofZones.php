@@ -18,7 +18,7 @@ use SslPlugin\Panel\ProofException;
  * Zones are only ever taken from the owner's own domains (through the guard), so one customer cannot place a
  * record in another customer's zone.
  */
-final class Modules_Sslplugin_ProofZones implements \SslPlugin\Panel\ProofZones
+final class Modules_Sslautomation_ProofZones implements \SslPlugin\Panel\ProofZones
 {
     public const TYPES = ['TXT', 'CNAME'];
     private const TTL  = 300;
@@ -27,7 +27,7 @@ final class Modules_Sslplugin_ProofZones implements \SslPlugin\Panel\ProofZones
     private array $known = [];
 
     /** @param (\Closure(string):string[])|null $publicNameServers the name servers the public DNS gives for a name (tests) */
-    public function __construct(private readonly Modules_Sslplugin_Domains $domains, private readonly ?\Closure $publicNameServers = null)
+    public function __construct(private readonly Modules_Sslautomation_Domains $domains, private readonly ?\Closure $publicNameServers = null)
     {
     }
 
@@ -83,7 +83,7 @@ final class Modules_Sslplugin_ProofZones implements \SslPlugin\Panel\ProofZones
             }
             $record->save();
         } catch (\Throwable $e) {
-            pm_Log::err('sslplugin: DNS record: ' . $e->getMessage());
+            pm_Log::err('sslautomation: DNS record: ' . $e->getMessage());
             throw new ProofException('Plesk could not add the DNS record. Please add it under Hosting & DNS, DNS Settings.');
         }
     }

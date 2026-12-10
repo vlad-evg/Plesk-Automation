@@ -24,21 +24,21 @@ class IndexController extends pm_Controller_Action
     public function init()
     {
         parent::init();
-        Modules_Sslplugin_Core::boot();
+        Modules_Sslautomation_Core::boot();
         $this->view->pageTitle = 'SSL Certificates';
     }
 
     public function indexAction()
     {
-        $config = Modules_Sslplugin_Core::config();
+        $config = Modules_Sslautomation_Core::config();
         $self   = pm_Context::getActionUrl('index', 'index');
         $client = pm_Session::getClient();
-        $guard  = new FormGuard(Modules_Sslplugin_Core::sessionSecret(), 'plesk-' . (int)$client->getId());
-        $view   = new View(Modules_Sslplugin_Core::dir() . '/templates', ['self' => $self, 'guard' => $guard]);
+        $guard  = new FormGuard(Modules_Sslautomation_Core::sessionSecret(), 'plesk-' . (int)$client->getId());
+        $view   = new View(Modules_Sslautomation_Core::dir() . '/templates', ['self' => $self, 'guard' => $guard]);
 
         $log = null;
         try {
-            $limits = new Modules_Sslplugin_Guard($client);
+            $limits = new Modules_Sslautomation_Guard($client);
             if (!$limits->allowed()) {
                 // the hosting plan does not include the extension (or there is no website in it yet)
                 $this->show($view->render('cpanel/problem', ['title' => 'Not available', 'text' => 'SSL certificates are not part of your hosting plan, or there is no website in it yet.', 'code' => 'PLAN']), $config);
@@ -46,7 +46,7 @@ class IndexController extends pm_Controller_Action
                 return;
             }
             $request = $this->getRequest();
-            $store   = new AccountStore(Modules_Sslplugin_Core::ownerFolder((int)$client->getId()), ServerId::current());
+            $store   = new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$client->getId()), ServerId::current());
             // every call to the certificate service is noted with its trace ID, for the administrator's log page
             $log     = new \SslPlugin\Support\ActivityLog($store->directory());
             $app     = new App(
@@ -55,7 +55,7 @@ class IndexController extends pm_Controller_Action
                 $config,
                 $guard,
                 $view,
-                new Modules_Sslplugin_Panel($limits, (string)$client->getProperty('email')),
+                new Modules_Sslautomation_Panel($limits, (string)$client->getProperty('email')),
                 \SslPlugin\Panel\WebLook::fetch(...),
             );
             $method  = $request->isPost() ? 'POST' : 'GET';
@@ -72,7 +72,7 @@ class IndexController extends pm_Controller_Action
             $flash = null;
             $id    = is_string($query['id'] ?? null) ? $query['id'] : '';
             if (($query['page'] ?? '') === 'view' && $id !== '') {
-                $https = new Modules_Sslplugin_Https($limits, new Modules_Sslplugin_Domains($limits, (string)$client->getProperty('email')));
+                $https = new Modules_Sslautomation_Https($limits, new Modules_Sslautomation_Domains($limits, (string)$client->getProperty('email')));
                 if ($method === 'POST' && ($post['do'] ?? '') === 'https') {
                     $flash  = $this->switchHttps($https, $store->read()->get($id), $guard, $post);
                     $method = 'GET'; // the shared page below is only shown
@@ -93,7 +93,7 @@ class IndexController extends pm_Controller_Action
             }
         } catch (Throwable $e) {
             // never a blank page or a PHP error for the customer; the detail goes to Plesk's log
-            pm_Log::err('sslplugin: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            pm_Log::err('sslautomation: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
             $log?->note('error', 'A page could not be shown (' . get_class($e) . ' in ' . basename($e->getFile()) . ':' . $e->getLine() . ')');
             $content = $view->render('cpanel/problem', ['title' => 'Something went wrong', 'text' => 'The page could not be shown.', 'code' => 'PAGE']);
         }
@@ -128,7 +128,7 @@ class IndexController extends pm_Controller_Action
      * @param array<string,mixed> $post
      * @return array{tone:string,title:string,text:string}
      */
-    private function switchHttps(Modules_Sslplugin_Https $https, ?\SslPlugin\Store\Record $record, FormGuard $guard, array $post): array
+    private function switchHttps(Modules_Sslautomation_Https $https, ?\SslPlugin\Store\Record $record, FormGuard $guard, array $post): array
     {
         $what = ($post['what'] ?? '') === 'hsts' ? 'hsts' : 'redirect';
         $on   = ($post['to'] ?? '') === 'on';
@@ -141,7 +141,7 @@ class IndexController extends pm_Controller_Action
         try {
             $name = $https->set($record, (int)($post['site'] ?? 0), $what, $on);
         } catch (Throwable $e) {
-            pm_Log::err('sslplugin: https switch: ' . get_class($e) . ': ' . $e->getMessage());
+            pm_Log::err('sslautomation: https switch: ' . get_class($e) . ': ' . $e->getMessage());
 
             return ['tone' => 'danger', 'title' => 'Plesk did not make the change', 'text' => 'Try it in the website\'s own settings in Plesk (Hosting, or SSL/TLS Certificates), or ask your hosting provider.'];
         }
@@ -156,7 +156,7 @@ class IndexController extends pm_Controller_Action
     {
         $css = rtrim(pm_Context::getHtdocsDir(), '/') . '/assets/sslplugin.css';
         $this->view->content    = $content;
-        $this->view->stylesheet = pm_Context::getBaseUrl() . 'assets/sslplugin.css?v=' . rawurlencode(Modules_Sslplugin_Core::version() . '-' . (string)(@filemtime($css) ?: 0));
+        $this->view->stylesheet = pm_Context::getBaseUrl() . 'assets/sslplugin.css?v=' . rawurlencode(Modules_Sslautomation_Core::version() . '-' . (string)(@filemtime($css) ?: 0));
         $this->view->accent     = $config->accentColour();
         $this->view->brand      = $config->brandName();
         $this->view->logo       = $config->logo();

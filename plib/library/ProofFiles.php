@@ -17,11 +17,11 @@ use SslPlugin\Panel\ProofNames;
  * This class is only reached for a name the guard has confirmed as the owner's, which is what keeps one
  * customer from validating another customer's domain through the shared folder.
  */
-final class Modules_Sslplugin_ProofFiles implements \SslPlugin\Panel\ProofFiles
+final class Modules_Sslautomation_ProofFiles implements \SslPlugin\Panel\ProofFiles
 {
     private const SHARED_ROOT = '/var/www/vhosts/default/htdocs';
 
-    public function __construct(private readonly Modules_Sslplugin_Domains $domains)
+    public function __construct(private readonly Modules_Sslautomation_Domains $domains)
     {
     }
 
@@ -51,7 +51,7 @@ final class Modules_Sslplugin_ProofFiles implements \SslPlugin\Panel\ProofFiles
             try {
                 pm_ApiCli::callSbin('proof-file', ['put', $fileName, base64_encode($content)]);
             } catch (\Throwable $e) {
-                pm_Log::err('sslplugin: shared validation folder: ' . $e->getMessage());
+                pm_Log::err('sslautomation: shared validation folder: ' . $e->getMessage());
                 // the copy in the website's own folder may still be enough (no nginx rule on this server)
             }
         }

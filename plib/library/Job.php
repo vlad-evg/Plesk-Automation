@@ -26,7 +26,7 @@ use SslPlugin\Worker\Index;
  * built for that owner and nothing else. The plan permission is not asked here: it decides who may use the
  * pages, and a certificate that is already there is kept alive either way.
  */
-final class Modules_Sslplugin_Job
+final class Modules_Sslautomation_Job
 {
     /** a run stops starting new owners after this many seconds; those left go first on the next run */
     public const BUDGET = 420;
@@ -69,9 +69,9 @@ final class Modules_Sslplugin_Job
      */
     public static function runFor(pm_Client $client, bool $checkSites = false): array
     {
-        $config = Modules_Sslplugin_Core::config();
-        $store  = new AccountStore(Modules_Sslplugin_Core::ownerFolder((int)$client->getId()), ServerId::current());
-        $panel  = new Modules_Sslplugin_Panel(new Modules_Sslplugin_Guard($client, false), (string)$client->getProperty('email'));
+        $config = Modules_Sslautomation_Core::config();
+        $store  = new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$client->getId()), ServerId::current());
+        $panel  = new Modules_Sslautomation_Panel(new Modules_Sslautomation_Guard($client, false), (string)$client->getProperty('email'));
         $log    = new \SslPlugin\Support\ActivityLog($store->directory());
         $api    = new Client(new CurlTransport(), $config->environment(), $log->gateway(...));
         $label  = $config->brandName() !== '' ? $config->brandName() : 'SSL plugin';
@@ -85,7 +85,7 @@ final class Modules_Sslplugin_Job
             new Installer($api, $store, $panel->keys(), $sites, $panel->sites()),
             $keys,
             new Reissuer($api, $store, $keys),
-            new Alerts($store, new Modules_Sslplugin_NoticeMailer(new SendmailMailer($config->brandName(), '/usr/sbin/sendmail', self::sender()), self::ownerName(self::KEY . (int)$client->getId())), static fn (): string => $sites->contactEmail(), $config),
+            new Alerts($store, new Modules_Sslautomation_NoticeMailer(new SendmailMailer($config->brandName(), '/usr/sbin/sendmail', self::sender()), self::ownerName(self::KEY . (int)$client->getId())), static fn (): string => $sites->contactEmail(), $config),
             $sites,
         );
 
@@ -100,7 +100,7 @@ final class Modules_Sslplugin_Job
             throw $e;
         } finally {
             @touch($store->directory() . '/' . self::MARK);
-            Modules_Sslplugin_Core::collectLog((int)$client->getId(), $log);
+            Modules_Sslautomation_Core::collectLog((int)$client->getId(), $log);
         }
     }
 
@@ -162,8 +162,8 @@ final class Modules_Sslplugin_Job
                     $index[self::KEY . $id] = Index::clean($report);
                 } catch (Throwable $e) {
                     $result['failed']++;
-                    pm_Log::err('sslplugin job, user ' . $id . ': ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
-                    Modules_Sslplugin_Log::add('error', self::ownerName(self::KEY . $id) . ': ' . $e->getMessage());
+                    pm_Log::err('sslautomation job, user ' . $id . ': ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+                    Modules_Sslautomation_Log::add('error', self::ownerName(self::KEY . $id) . ': ' . $e->getMessage());
                 }
             }
             if ($result['left'] === 0) {
@@ -175,7 +175,7 @@ final class Modules_Sslplugin_Job
             fclose($lock);
         }
         $result['seconds'] = time() - $start;
-        Modules_Sslplugin_Log::add('run', $result['owners'] . ' customers with certificates, ' . $result['ran'] . ' checked, ' . $result['failed'] . ' failed'
+        Modules_Sslautomation_Log::add('run', $result['owners'] . ' customers with certificates, ' . $result['ran'] . ' checked, ' . $result['failed'] . ' failed'
             . ($result['gone'] > 0 ? ', ' . $result['gone'] . ' no longer in Plesk' : '') . ($result['left'] > 0 ? ', ' . $result['left'] . ' left for the next run' : '') . ', ' . $result['seconds'] . ' s');
 
         return $result;
@@ -233,12 +233,12 @@ final class Modules_Sslplugin_Job
                     }
                 }
             }
-            Modules_Sslplugin_Log::add('run', self::ownerName($key) . ': checked on the administrator\'s request');
+            Modules_Sslautomation_Log::add('run', self::ownerName($key) . ': checked on the administrator\'s request');
 
             return 'done';
         } catch (Throwable $e) {
-            pm_Log::err('sslplugin check, user ' . $id . ': ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
-            Modules_Sslplugin_Log::add('error', self::ownerName($key) . ': ' . $e->getMessage());
+            pm_Log::err('sslautomation check, user ' . $id . ': ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            Modules_Sslautomation_Log::add('error', self::ownerName($key) . ': ' . $e->getMessage());
 
             return 'failed';
         } finally {
@@ -282,9 +282,9 @@ final class Modules_Sslplugin_Job
         }
         @rmdir($inner);
         @rmdir($folder);
-        \SslPlugin\Worker\LogBook::forget(Modules_Sslplugin_Core::ownerKey($id), Modules_Sslplugin_Core::logFolder());
+        \SslPlugin\Worker\LogBook::forget(Modules_Sslautomation_Core::ownerKey($id), Modules_Sslautomation_Core::logFolder());
         if (!is_dir($folder)) {
-            Modules_Sslplugin_Log::add('removed', 'The certificate list of removed user #' . $id . ' was cleared.');
+            Modules_Sslautomation_Log::add('removed', 'The certificate list of removed user #' . $id . ' was cleared.');
         }
     }
 

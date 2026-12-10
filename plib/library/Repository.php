@@ -10,9 +10,9 @@ declare(strict_types=1);
  * Reading goes through Plesk's database (the command line cannot print a stored key); every change goes through
  * Plesk's own "certificate" and "site" utilities, so Plesk rebuilds the web server configuration itself.
  */
-final class Modules_Sslplugin_Repository
+final class Modules_Sslautomation_Repository
 {
-    public function __construct(private readonly Modules_Sslplugin_Guard $guard)
+    public function __construct(private readonly Modules_Sslautomation_Guard $guard)
     {
     }
 
@@ -82,7 +82,7 @@ final class Modules_Sslplugin_Repository
     /**
      * Adds an entry and returns it. A key needs a request or a certificate next to it: Plesk takes no bare key.
      *
-     * @throws Modules_Sslplugin_PleskException
+     * @throws Modules_Sslautomation_PleskException
      */
     public function create(pm_Domain $domain, string $name, string $key, string $csr = '', string $certificate = '', string $chain = ''): array
     {
@@ -92,7 +92,7 @@ final class Modules_Sslplugin_Repository
                 return $entry;
             }
         }
-        throw new Modules_Sslplugin_PleskException('Plesk did not keep the new private key.');
+        throw new Modules_Sslautomation_PleskException('Plesk did not keep the new private key.');
     }
 
     /** Puts the issued certificate next to the key of an existing entry. */
@@ -120,12 +120,12 @@ final class Modules_Sslplugin_Repository
     public function bind(pm_Domain $domain, array $entry): void
     {
         if ($entry['certificate'] === '') {
-            throw new Modules_Sslplugin_PleskException('This entry has no certificate yet, so the website cannot use it.');
+            throw new Modules_Sslautomation_PleskException('This entry has no certificate yet, so the website cannot use it.');
         }
         try {
             pm_ApiCli::call('site', ['--update', $domain->getName(), '-ssl', 'true', '-certificate-name', $entry['name']]);
         } catch (pm_Exception $e) {
-            throw new Modules_Sslplugin_PleskException('Plesk could not put the certificate on the website. ' . self::reason($e));
+            throw new Modules_Sslautomation_PleskException('Plesk could not put the certificate on the website. ' . self::reason($e));
         }
     }
 
@@ -187,12 +187,12 @@ final class Modules_Sslplugin_Repository
     public function bindMail(pm_Domain $domain, array $entry, bool $webmail = false): void
     {
         if ($entry['certificate'] === '') {
-            throw new Modules_Sslplugin_PleskException('This entry has no certificate yet.');
+            throw new Modules_Sslautomation_PleskException('This entry has no certificate yet.');
         }
         try {
             pm_ApiCli::call('domain_pref', ['--update', $domain->getName(), $webmail ? '-webmail_certificate' : '-mail_certificate', $entry['name']]);
         } catch (pm_Exception $e) {
-            throw new Modules_Sslplugin_PleskException('Plesk could not put the certificate on ' . ($webmail ? 'webmail' : 'mail') . '. ' . self::reason($e));
+            throw new Modules_Sslautomation_PleskException('Plesk could not put the certificate on ' . ($webmail ? 'webmail' : 'mail') . '. ' . self::reason($e));
         }
     }
 
@@ -200,7 +200,7 @@ final class Modules_Sslplugin_Repository
     {
         $folder = rtrim(pm_Context::getVarDir(), '/') . '/tmp';
         if (!is_dir($folder) && !@mkdir($folder, 0700, true) && !is_dir($folder)) {
-            throw new Modules_Sslplugin_PleskException('The extension cannot write to its own folder.');
+            throw new Modules_Sslautomation_PleskException('The extension cannot write to its own folder.');
         }
         $files = [];
         $put   = static function (string $content) use ($folder, &$files): string {
@@ -209,7 +209,7 @@ final class Modules_Sslplugin_Repository
             $ok   = @file_put_contents($file, rtrim($content) . "\n", LOCK_EX);
             umask($old);
             if ($ok === false) {
-                throw new Modules_Sslplugin_PleskException('The extension cannot write to its own folder.');
+                throw new Modules_Sslautomation_PleskException('The extension cannot write to its own folder.');
             }
 
             return $files[] = $file;
@@ -227,7 +227,7 @@ final class Modules_Sslplugin_Repository
             }
             pm_ApiCli::call('certificate', $arguments);
         } catch (pm_Exception $e) {
-            throw new Modules_Sslplugin_PleskException('Plesk did not accept the certificate data. ' . self::reason($e));
+            throw new Modules_Sslautomation_PleskException('Plesk did not accept the certificate data. ' . self::reason($e));
         } finally {
             foreach ($files as $file) {
                 @unlink($file); // the key was on disk for the length of one call, readable by Plesk only

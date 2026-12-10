@@ -23,19 +23,19 @@ server; they are kept in Plesk's own certificate storage of the website.
 
 Install or update from the package:
 
-    plesk bin extension --install sslplugin_<version>.zip
+    plesk bin extension --install sslautomation_<version>.zip
 
 Installing a newer package over an older one is the update. Settings and the customers' certificates are kept.
 
 Check an installation:
 
-    plesk bin extension --exec sslplugin check.php
+    plesk bin extension --exec sslautomation check.php
 
 It prints the extension and Plesk versions and whether its data folder can be written.
 
 Remove:
 
-    plesk bin extension --uninstall sslplugin
+    plesk bin extension --uninstall sslautomation
 
 Removing takes the scheduled task away. Certificates, keys and what the websites serve are **not** touched:
 they live in Plesk's own storage and stay installed. They are no longer replaced before they end.
@@ -52,7 +52,7 @@ they live in Plesk's own storage and stay installed. They are no longer replaced
 - **Service plan permission "SSL certificates by token"** (on by default). Switch it off in a plan or for one
   subscription and the menu entry and buttons go away for that customer. Command line:
 
-      plesk bin subscription_settings -u <domain> -ext_permission_sslplugin_manage_sslplugin false
+      plesk bin subscription_settings -u <domain> -ext_permission_sslautomation_manage_sslautomation false
 
   Certificates that already exist keep being replaced and installed after the permission is switched off,
   so a website never runs into an expired certificate because of it.
@@ -143,8 +143,8 @@ Plesk gets no alert, and you get no message for it either.
 
 ## Where the data is
 
-- Settings, overview, logs: the extension's var folder, `/usr/local/psa/var/modules/sslplugin/`.
-- Each customer's list: `owners/<client ID>/.sslplugin/` in that folder.
+- Settings, overview, logs: the extension's var folder, `/usr/local/psa/var/modules/sslautomation/`.
+- Each customer's list: `owners/<client ID>/.sslautomation/` in that folder.
 - Private keys and certificates: Plesk's certificate storage of the website.
 
 ## Known limits

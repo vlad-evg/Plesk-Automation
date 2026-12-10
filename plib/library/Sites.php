@@ -9,11 +9,11 @@ use SslPlugin\Order\CertBundle;
  * storage entry (or a new entry is made), then the website is pointed at that entry and Plesk is asked what
  * the website uses now.
  */
-final class Modules_Sslplugin_Sites implements \SslPlugin\Panel\Sites
+final class Modules_Sslautomation_Sites implements \SslPlugin\Panel\Sites
 {
     public function __construct(
-        private readonly Modules_Sslplugin_Repository $repository,
-        private readonly Modules_Sslplugin_Domains $domains,
+        private readonly Modules_Sslautomation_Repository $repository,
+        private readonly Modules_Sslautomation_Domains $domains,
         private readonly string $label = 'SSL plugin',
     ) {
     }
@@ -79,18 +79,18 @@ final class Modules_Sslplugin_Sites implements \SslPlugin\Panel\Sites
     {
         $site = $this->domains->domainFor($domain);
         if ($site === null) {
-            throw new Modules_Sslplugin_PleskException('This domain is not one of your websites.');
+            throw new Modules_Sslautomation_PleskException('This domain is not one of your websites.');
         }
-        $public = Modules_Sslplugin_Keys::publicPart($key);
+        $public = Modules_Sslautomation_Keys::publicPart($key);
         if ($public === '') {
-            throw new Modules_Sslplugin_PleskException('The private key of this certificate could not be read.');
+            throw new Modules_Sslautomation_PleskException('The private key of this certificate could not be read.');
         }
         $print = CertBundle::fingerprintOf($certificate);
 
         // the entry in this website's storage that already holds the key, if there is one
         $entry = null;
         foreach ($this->repository->entries((int)$site->getId()) as $candidate) {
-            if (Modules_Sslplugin_Keys::publicPart($candidate['key']) !== $public) {
+            if (Modules_Sslautomation_Keys::publicPart($candidate['key']) !== $public) {
                 continue;
             }
             if ($candidate['certificate'] !== '' && CertBundle::fingerprintOf($candidate['certificate']) === $print) {
@@ -149,7 +149,7 @@ final class Modules_Sslplugin_Sites implements \SslPlugin\Panel\Sites
                     $moved++;
                 }
             } catch (\Throwable $e) {
-                pm_Log::err('sslplugin: mail certificate of ' . $name . ': ' . $e->getMessage());
+                pm_Log::err('sslautomation: mail certificate of ' . $name . ': ' . $e->getMessage());
             }
         }
 
@@ -188,7 +188,7 @@ final class Modules_Sslplugin_Sites implements \SslPlugin\Panel\Sites
                 $this->repository->bindMail($site, $entry, true);
             }
         } catch (\Throwable $e) {
-            pm_Log::err('sslplugin: mail certificate of ' . $site->getName() . ': ' . $e->getMessage());
+            pm_Log::err('sslautomation: mail certificate of ' . $site->getName() . ': ' . $e->getMessage());
         }
     }
 
