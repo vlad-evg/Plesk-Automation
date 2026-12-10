@@ -1,0 +1,158 @@
+# Administrator guide
+
+For the hosting provider who runs the Plesk server. Customers have their own guide: [user-guide.md](user-guide.md).
+
+> Development version. Not for production servers yet. See [compatibility.md](compatibility.md) for what
+> has been tried and what is still missing.
+
+## What the extension does
+
+A customer buys a certificate from you and gets a **token**. In Plesk they paste the token, pick the website,
+and the extension does the rest: creates the private key, places the order, proves the domain to the
+certificate authority, installs the certificate and replaces it before it ends. Private keys never leave the
+server; they are kept in Plesk's own certificate storage of the website.
+
+## Requirements
+
+- Plesk Obsidian 18.0.60 or newer on Linux (tried on 18.0.82, AlmaLinux 9).
+- Outgoing HTTPS from the server to the certificate service.
+- Plesk's scheduler (it runs the background job every ten minutes).
+- For HSTS on the customer's page: Plesk's SSL It! extension (bundled with Plesk).
+
+## Install, update, remove
+
+Install or update from the package:
+
+    plesk bin extension --install sslplugin_<version>.zip
+
+Installing a newer package over an older one is the update. Settings and the customers' certificates are kept.
+
+Check an installation:
+
+    plesk bin extension --exec sslplugin check.php
+
+It prints the extension and Plesk versions and whether its data folder can be written.
+
+Remove:
+
+    plesk bin extension --uninstall sslplugin
+
+Removing takes the scheduled task away. Certificates, keys and what the websites serve are **not** touched:
+they live in Plesk's own storage and stay installed. They are no longer replaced before they end.
+
+## Where things are in Plesk
+
+- **SSL Certificates** in the left menu of the administrator, resellers and customers, and as a button of
+  every website.
+- The administrator's entry opens the **overview**. From there: *Add or manage certificates* (the customer
+  pages, for any website), *Logs*, *Runs*, *Settings*.
+
+## Who may use it
+
+- **Service plan permission "SSL certificates by token"** (on by default). Switch it off in a plan or for one
+  subscription and the menu entry and buttons go away for that customer. Command line:
+
+      plesk bin subscription_settings -u <domain> -ext_permission_sslplugin_manage_sslplugin false
+
+  Certificates that already exist keep being replaced and installed after the permission is switched off,
+  so a website never runs into an expired certificate because of it.
+- A **customer** sees only the websites of their own subscriptions. A **reseller** sees only their own
+  websites, not their customers'. The **administrator** sees all.
+- **Additional users** of a customer cannot open the extension. Plesk refuses them; only the account's main
+  login manages certificates.
+
+## Overview
+
+Every customer's certificates with status, end date and last check; what needs attention comes first.
+
+- **Counters**: certificates, active, in progress, need attention, end within 30 days, orders to renew.
+- **Needs attention** filter: only certificates with a problem or that end within 30 days.
+- **Check all customers now**: starts the background run at once.
+- **Check this customer now** on a row: runs one customer's check at once and brings the rows up to date.
+- **Logs** on a row: that customer's entries on the Logs page.
+- Warnings at the top when test mode is on, when the scheduled task is missing, or when no run has finished
+  for over an hour.
+
+## Logs and Runs
+
+- **Logs**: every call to the certificate service and every noted problem, per customer, newest first. Each
+  call carries a **trace ID**; give it to support when you report a problem. Filter by customer and by
+  "only problems", or download the list as a text file. Entries are kept for 30 days. Tokens are shortened
+  and nothing secret is kept.
+- **Runs**: what the background runs did lately and whose run failed.
+
+## Settings
+
+| Setting | What it does |
+| --- | --- |
+| Name shown above the pages | Your brand name on the customer pages and in alert e-mails. |
+| Logo | PNG, JPG or WebP; made smaller on upload and shown in place of the name. |
+| Accent colour | Colour of buttons and links on the customer pages. |
+| Support page | Link shown to customers who need help. |
+| Renewal page | Where a customer can buy the renewal; shown when an order ends soon. |
+| E-mail alerts / Send a copy to | Alerts to the customer on or off, and an address that gets a copy. |
+| Change a DNS record to an approval e-mail after (hours) | Default 8. 0 = never. |
+| The same for a wildcard name, after (minutes) | Default 65. 0 = never. |
+| Test mode | Tokens are checked against the test environment; certificates are not trusted by browsers. Switch it off before customers use the extension. |
+
+## How a domain is proven
+
+File and DNS record come first; an approval e-mail is only the fallback.
+
+- **File**: placed in the website's folder and in the server folder Plesk answers
+  `/.well-known/pki-validation/` from; removed after the certificate is issued.
+- **DNS record**: added to the domain's zone in Plesk when this server really answers for the domain (the
+  public name servers are the ones of the Plesk zone). Otherwise the record is shown to the customer to add
+  at their DNS provider. Wildcards are always proven by DNS.
+- **Approval e-mail**: a DNS record that is not confirmed within the time set above is changed to an
+  approval e-mail to `admin@` the domain, once per name. The customer is told by e-mail and on the page.
+  A file that is not accepted after an hour produces an e-mail with advice; it is never changed by itself.
+
+Before an order is sent the set-up form checks the domain the way the certificate authority will: a CAA
+record that forbids the authority, a name that points nowhere or to another server. The customer gets a
+warning and can fix it or order anyway.
+
+## Alerts
+
+Customers get an e-mail when validation is stuck, something failed, the order behind a certificate ends
+soon, or a DNS proof was changed to an approval e-mail. Mails are sent from the server administrator's
+address as set in Plesk.
+
+Each alert that went out also puts a message into **your** Plesk notification list (the bell), with a button
+to the *Needs attention* list. Plesk accepts only the administrator as a reader of that list, so customers
+and resellers get the e-mail and the notes on their pages only. A customer without a contact address in
+Plesk gets no alert, and you get no message for it either.
+
+## Working beside Plesk's own SSL tools
+
+- A website that got another valid certificate after ours (SSL It!, Let's Encrypt, an upload) keeps it. Ours
+  is shown as **Not in use** and the customer can put it back.
+- When SSL It!'s "Keep websites secured" is on for a subscription, the customer is told that Plesk may
+  replace the certificate by itself.
+- Mail (IMAP, POP3, SMTP) and webmail follow the website's certificate unless the customer chose another one.
+- A wildcard also goes on the subdomains one level below that have no certificate of their own.
+
+## When domains and customers change
+
+- A removed or renamed domain, subdomain or alias is noticed within ten minutes; a certificate whose website
+  is gone is no longer shown as installed.
+- An order **never changes hands** with its domain. After a domain goes to another customer the order stays
+  in the list of the customer who added the token; the website keeps its certificate. The new owner adds a
+  token to manage it.
+- The list and tokens of a removed Plesk user are deleted once Plesk confirms the user is gone.
+
+## Where the data is
+
+- Settings, overview, logs: the extension's var folder, `/usr/local/psa/var/modules/sslplugin/`.
+- Each customer's list: `owners/<client ID>/.sslplugin/` in that folder.
+- Private keys and certificates: Plesk's certificate storage of the website.
+
+## Known limits
+
+- Extension data is not yet part of Plesk backups and migrations. After moving a server, customers add
+  their tokens again; the installed certificates travel with the websites.
+- No update from inside Plesk yet; update with the package.
+- When Plesk is a hidden primary and other name servers answer for a domain, the DNS record is shown to the
+  customer instead of placed.
+- A reseller has no overview of their customers' certificates.
+- English only.

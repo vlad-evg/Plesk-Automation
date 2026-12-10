@@ -1,0 +1,62 @@
+# Changelog
+
+Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
+All versions so far are development versions.
+
+## 0.20.1 – 2026-12-10
+- Documentation: administrator guide, user guide, compatibility page, this changelog.
+
+## 0.20.0 – 2026-12-09
+- "HTTPS for visitors" on a certificate's page: redirect from HTTP to HTTPS and HSTS, per website.
+
+## 0.19.0 – 2026-12-09
+- The administrator gets a message in Plesk's notification list for each alert sent to a customer.
+
+## 0.18.0 – 2026-12-09
+- Overview: check one customer now, "Needs attention" filter, link to the customer's logs.
+
+## 0.17.0 – 0.17.2 – 2026-12-09
+- Administrator's Logs page: calls to the certificate service per customer with trace IDs, filter, download.
+- The warning before an order says that a recent DNS change can take a while to be seen.
+- Access rules checked for resellers, their customers and additional users.
+
+## 0.16.0 – 2026-12-09
+- Logo upload in the settings.
+
+## 0.14.0 – 0.15.0 – 2026-12-09
+- A DNS record that is not confirmed in time is changed to an approval e-mail; the waiting times are settings.
+- Advice by e-mail when a validation file is not accepted.
+
+## 0.13.0 – 0.13.1 – 2026-12-09
+- A waiting name can be proven another way; the approval e-mail can be sent again.
+- Choices for a certificate that was replaced somewhere else.
+
+## 0.12.0 – 0.12.1 – 2026-12-08 / 09
+- Changes in Plesk are followed: domain removed, renamed, moved, owner changed, customer removed.
+- An order stays with the customer who added the token when its domain changes owner.
+
+## 0.11.0 – 2026-12-08
+- Reissue and renewal with a new token; alert e-mails come from the server administrator's address.
+
+## 0.10.0 – 2026-12-08
+- Works beside SSL It! and Let's Encrypt: another valid certificate on a website is left alone.
+- Checks before an order is sent (CAA record, where the domain points).
+
+## 0.9.0 – 0.9.1 – 2026-12-08
+- Subdomains, aliases, `mail.` and `webmail.` names; mail and webmail follow the website's certificate.
+
+## 0.8.0 – 2026-12-08
+- Download of the certificate, chain and private key.
+
+## 0.7.0 – 0.7.1 – 2026-12-06 / 08
+- DNS validation, wildcard certificates.
+- Fixed: two certificates of one customer for the same website took turns.
+
+## 0.6.0 – 2026-12-06
+- Pages for the hosting provider: overview, settings, log.
+
+## 0.5.0 – 2026-12-06
+- Menu entries and the service plan permission.
+
+## 0.4.0 – 2026-12-06
+- First package: token, order, file validation, install, background job every ten minutes.

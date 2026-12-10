@@ -1,3 +1,12 @@
+0.20.1 (2026-12-10)
+Development version: not for production servers, not public.
+
+- Documentation in the repository: an administrator guide (install, update, removal, who may use it,
+  overview, logs, settings, how a domain is proven, alerts, known limits), a user guide (adding a
+  certificate, warnings, statuses, what the certificate page offers), a compatibility page (what was tried,
+  what was not) and a short changelog.
+- No change to the extension itself.
+
 0.20.0 (2026-12-09)
 Development version: not for production servers, not public.
 

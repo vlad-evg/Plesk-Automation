@@ -1,0 +1,69 @@
+# Compatibility
+
+What the extension has been tried on. "Tried" means walked through by hand on the development server with
+test (sandbox) certificates; no production server has run it yet.
+
+## Platform
+
+| | Status |
+| --- | --- |
+| Plesk Obsidian 18.0.82, AlmaLinux 9, panel PHP 8.4 | Tried |
+| Plesk Obsidian 18.0.60 – 18.0.81 | Declared minimum 18.0.60, not tried |
+| Other Linux distributions Plesk supports | Not tried |
+| Plesk for Windows | Not supported |
+| nginx in front of Apache (Plesk default) | Tried |
+
+## Certificates
+
+| | Status |
+| --- | --- |
+| Single name (with `www.`) | Tried |
+| Wildcard | Tried (DNS proof, installed on subdomains one level below) |
+| Several names (alias, `mail.`, `webmail.`, subdomains) | Tried |
+| RSA 2048 key | Tried |
+| RSA 4096 and ECDSA keys | Offered on the form, not tried on Plesk |
+| Organisation and extended validation (OV / EV) | Not built |
+| Tokens of both sellers | Tried with test tokens of one seller; the other not yet |
+
+## Proving the domain
+
+| | Status |
+| --- | --- |
+| File | Tried |
+| DNS record, DNS on this server | Tried |
+| DNS record, DNS elsewhere (record shown to the customer) | Tried |
+| Approval e-mail as fallback for a DNS record | Tried |
+| Advice e-mail for a file that is not accepted | Tried |
+| Plesk as hidden primary, zones synced to other name servers | Not supported yet (record is shown) |
+
+## Life of a certificate
+
+| | Status |
+| --- | --- |
+| Order, issue, install | Tried |
+| Reissue with changed names | Tried |
+| Renewal with a new token | Tried |
+| Automatic replacement before the end | Built; not seen with a real certificate close to its end |
+| Mail and webmail follow the website | Tried |
+| Another certificate put on the website (SSL It!, Let's Encrypt) | Tried: left alone |
+| Domain removed, renamed, moved to another subscription or owner | Tried |
+| Customer removed | Tried |
+| Reseller removed together with customers | Not tried |
+
+## Who sees what
+
+| | Status |
+| --- | --- |
+| Customer: own websites only | Tried |
+| Reseller: own websites only | Tried |
+| Reseller's customer: own websites only | Tried |
+| Additional users | Refused by Plesk; not supported |
+| Service plan permission off | Tried |
+
+## Not there yet
+
+- Extension data in Plesk backups and migrations.
+- Update from inside Plesk with a signed package.
+- Migration from AutoInstall SSL 3.x.
+- A reseller's overview of their customers.
+- Languages other than English.

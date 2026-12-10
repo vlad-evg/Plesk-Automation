@@ -3,6 +3,8 @@
 One Plesk extension for TheSSLStore and GoGetSSL certificate tokens, talking only to the GGS Gateway.
 Plan and tracker: see the "Unified Plesk extension" plan document and tracker sheet.
 
+Guides: [administrator](docs/admin-guide.md), [user](docs/user-guide.md), [compatibility](docs/compatibility.md), [changelog](CHANGELOG.md).
+
 ## Layout
 
 - `meta.xml`, `htdocs/`, `plib/` - the Plesk extension (controllers, views, scripts, `plib/library` = the Plesk adapter).
