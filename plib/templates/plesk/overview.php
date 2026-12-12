@@ -12,7 +12,9 @@
  * @var bool $scheduled  the task is in Plesk's scheduler
  * @var bool $sandbox
  * @var string $version
+ * @var bool $readOnly  a reseller's view: own and own customers' certificates, nothing to start or change
  */
+$readOnly = $readOnly ?? false;
 use SslPlugin\View\View;
 
 $ago = static function (int $time): string {
@@ -29,10 +31,11 @@ $ago = static function (int $time): string {
 <div class="sp-head">
     <div>
         <h1 class="sp-title">SSL Certificates</h1>
-        <p class="sp-lead">Certificates the customers on this server manage with the extension.</p>
+        <p class="sp-lead"><?= $readOnly ? 'Your certificates and those of your customers, with their state and expiry. Each customer manages their own certificates; here you see where help is needed.' : 'Certificates the customers on this server manage with the extension.' ?></p>
     </div>
     <div class="sp-row">
-        <a class="sp-btn" href="<?= $e($pages) ?>">Add or manage certificates</a>
+        <a class="sp-btn" href="<?= $e($pages) ?>"><?= $readOnly ? 'My own certificates' : 'Add or manage certificates' ?></a>
+<?php if (!$readOnly): ?>
         <a class="sp-btn" href="<?= $e($self . '?page=logs') ?>">Logs</a>
         <a class="sp-btn" href="<?= $e($self . '?page=log') ?>">Runs</a>
         <a class="sp-btn" href="<?= $e($self . '?page=settings') ?>">Settings</a>
@@ -41,6 +44,7 @@ $ago = static function (int $time): string {
             <input type="hidden" name="do" value="run">
             <button class="sp-btn sp-btn--primary" type="submit">Check all customers now</button>
         </form>
+<?php endif; ?>
     </div>
 </div>
 
@@ -50,7 +54,8 @@ $ago = static function (int $time): string {
 <?php if ($sandbox): ?>
 <?= $this->part('notice', ['tone' => 'warning', 'title' => 'Test mode is on', 'text' => 'Tokens are checked against the test environment and certificates are not trusted by browsers. Switch it off in Settings before customers use the extension.']) ?>
 <?php endif; ?>
-<?php if (!$scheduled): ?>
+<?php if ($readOnly): ?>
+<?php elseif (!$scheduled): ?>
 <?= $this->part('notice', ['tone' => 'danger', 'title' => 'The scheduled task is missing', 'text' => 'Without it certificates only move on when a customer opens the page. Install the extension again (same version) to put the task back into Plesk\'s scheduler.']) ?>
 <?php elseif ($writtenAt > 0 && time() - $writtenAt > 3600): ?>
 <?= $this->part('notice', ['tone' => 'warning', 'title' => 'The background job has not finished a run for over an hour', 'text' => 'Last run: ' . gmdate('j M Y, H:i', $writtenAt) . ' UTC. Check Tools & Settings, Scheduled Tasks, and the Log page.']) ?>
@@ -65,11 +70,11 @@ $ago = static function (int $time): string {
     <div class="sp-stat<?= ($counts['renewals'] ?? 0) > 0 ? ' sp-stat--warn' : '' ?>"><span class="sp-stat__n"><?= (int)($counts['renewals'] ?? 0) ?></span><span class="sp-stat__l">Orders to renew</span></div>
 </div>
 
-<?php if ($rows === []): ?>
+<?php if ($all === 0): ?>
 <div class="sp-card">
     <div class="sp-empty">
         <h2 class="sp-subtitle">No certificates yet</h2>
-        <p class="sp-lead">Nobody on this server has added a certificate yet. A certificate shows up here a few minutes after a customer adds a token.</p>
+        <p class="sp-lead"><?= $readOnly ? 'Neither you nor your customers have added a certificate yet. A certificate shows up here a few minutes after its token is added.' : 'Nobody on this server has added a certificate yet. A certificate shows up here a few minutes after a customer adds a token.' ?></p>
     </div>
 </div>
 <?php else: ?>
@@ -109,6 +114,7 @@ $ago = static function (int $time): string {
 <?php if ($row['problem'] !== ''): ?>
             <p class="sp-list__problem"><?= $e($row['problem']) ?></p>
 <?php endif; ?>
+<?php if (!$readOnly): ?>
             <div class="sp-list__problem sp-row">
 <?php if ($canCheck): ?>
                 <form method="post" action="<?= $e($self . ($attention ? '?show=attention' : '')) ?>">
@@ -120,6 +126,7 @@ $ago = static function (int $time): string {
 <?php endif; ?>
                 <a class="sp-btn" href="<?= $e($self . '?' . http_build_query(['page' => 'logs', 'account' => $row['account']])) ?>">Logs</a>
             </div>
+<?php endif; ?>
         </li>
 <?php endforeach; ?>
     </ul>
@@ -127,4 +134,4 @@ $ago = static function (int $time): string {
 <?php endif; ?>
 <?php endif; ?>
 
-<p class="sp-small sp-muted sp-foot">Version <?= $e($version) ?> &middot; <?= $writtenAt > 0 ? 'Background job last finished ' . $e($ago($writtenAt)) : 'The background job has not finished a run yet' ?></p>
+<p class="sp-small sp-muted sp-foot">Version <?= $e($version) ?> &middot; <?= $writtenAt > 0 ? ($readOnly ? 'Last updated ' : 'Background job last finished ') . $e($ago($writtenAt)) : 'The background job has not finished a run yet' ?></p>

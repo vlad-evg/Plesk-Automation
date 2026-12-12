@@ -27,6 +27,9 @@ final class Modules_Sslautomation_AdminApp
     /**
      * @param \Closure():bool        $startRun  starts a background run, true when it was started
      * @param \Closure(string):string $ownerName the name to show for an entry of the overview file
+     * @param string[]|null          $only      null for the administrator; for a reseller the overview keys of
+     *                                          the reseller and the reseller's customers: then only the list is
+     *                                          shown, limited to them, and nothing can be started or changed
      */
     public function __construct(
         private readonly FormGuard $guard,
@@ -40,6 +43,7 @@ final class Modules_Sslautomation_AdminApp
         private readonly string $version,
         private readonly string $logDir = '',
         private readonly ?\Closure $checkOne = null,
+        private readonly ?array $only = null,
     ) {
     }
 
@@ -51,7 +55,7 @@ final class Modules_Sslautomation_AdminApp
      */
     public function download(string $method, array $query): ?array
     {
-        if (strtoupper($method) !== 'GET' || ($query['page'] ?? '') !== 'logs' || ($query['download'] ?? '') !== '1') {
+        if ($this->only !== null || strtoupper($method) !== 'GET' || ($query['page'] ?? '') !== 'logs' || ($query['download'] ?? '') !== '1') {
             return null;
         }
         $filter = $this->logFilter($query);
@@ -116,6 +120,11 @@ final class Modules_Sslautomation_AdminApp
      */
     public function handle(string $method, array $query, array $post, array $uploads = []): string
     {
+        if ($this->only !== null) {
+            // a reseller: the list and nothing else, whatever was asked for
+            return $this->overview('GET', ['show' => $query['show'] ?? ''], []);
+        }
+
         return match ($query['page'] ?? '') {
             'settings' => $this->settings($method, $post, $uploads),
             'logs'     => $this->logs($query),
@@ -150,11 +159,32 @@ final class Modules_Sslautomation_AdminApp
             }
         }
         $overview = Overview::load($this->indexFile);
+        $counts   = $overview->counts;
         $names    = [];
         $rows     = [];
         foreach ($overview->rows as $row) {
+            if ($this->only !== null && !in_array((string)$row['account'], $this->only, true)) {
+                continue;
+            }
             $names[$row['account']] ??= ($this->ownerName)((string)$row['account']);
             $rows[] = ['owner' => $names[$row['account']]] + $row;
+        }
+        if ($this->only !== null) {
+            // the numbers above the list count the same rows the reseller sees, by the rules of the shared overview
+            $counts = ['accounts' => count($names), 'certificates' => count($rows), 'active' => 0, 'progress' => 0, 'problems' => 0, 'expiring' => 0, 'renewals' => 0];
+            foreach ($rows as $row) {
+                $counts[match ($row['tone']) {
+                    'success' => 'active',
+                    'info'    => 'progress',
+                    default   => 'problems',
+                }]++;
+                if ($row['installed'] && $row['days'] !== null && $row['days'] <= Overview::EXPIRING_DAYS) {
+                    $counts['expiring']++;
+                }
+                if ($row['installed'] && ($row['order_days'] ?? null) !== null && $row['order_days'] <= Overview::EXPIRING_DAYS) {
+                    $counts['renewals']++;
+                }
+            }
         }
         // "need attention" = what the counter above the list counts, plus anything that ends within 30 days
         $attention = ($query['show'] ?? '') === 'attention';
@@ -169,11 +199,12 @@ final class Modules_Sslautomation_AdminApp
             'rows'      => $rows,
             'all'       => $all,
             'attention' => $attention,
-            'canCheck'  => $this->checkOne !== null,
-            'counts'    => $overview->counts,
+            'canCheck'  => $this->checkOne !== null && $this->only === null,
+            'readOnly'  => $this->only !== null,
+            'counts'    => $counts,
             'writtenAt' => $overview->writtenAt,
             'scheduled' => $this->scheduled,
-            'sandbox'   => Settings::current($this->settingsFile)['environment'] === 'sandbox',
+            'sandbox'   => $this->only === null && Settings::current($this->settingsFile)['environment'] === 'sandbox',
             'version'   => $this->version,
         ]);
     }

@@ -1,3 +1,19 @@
+0.23.0 (2026-12-12)
+Development version: not for production servers, not public.
+
+- New: an overview for resellers (decided 2026-12-10). The reseller's "SSL Certificates" menu entry now opens
+  a list of their own certificates and those of their customers: customer, domain, status, expiry, last
+  check, any problem, and the same numbers and "Needs attention" filter the administrator has.
+- The list is read only. A reseller cannot start a check, add a token, reissue or install for a customer,
+  and sees no token, no settings and no logs. Each customer still manages their own certificates; the
+  reseller's own are one click away ("My own certificates").
+- Which customers belong to a reseller comes from Plesk's own records, never from the request.
+- Fixed: with the "Needs attention" filter on and nothing to show, the administrator's overview said
+  "No certificates yet" and lost the filter buttons. It now says "Nothing needs attention".
+- Checked on the dev server: the reseller sees exactly their own and their customer's certificate; asking
+  for the settings or logs page or sending a form gives the same list; the administrator's pages refuse the
+  reseller; a customer, another customer and the administrator are refused the reseller page.
+
 0.22.0 (2026-12-10)
 Development version: not for production servers, not public.
 

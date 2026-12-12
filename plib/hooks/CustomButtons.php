@@ -26,7 +26,8 @@ class Modules_Sslautomation_CustomButtons extends pm_Hook_CustomButtons
             // PLACE_HOSTING_PANEL_NAVIGATION is the menu of the Power User view
             ['place' => self::PLACE_HOSTING_PANEL_TABS, 'visibility' => [$this, 'forUser']] + $menu,
             ['place' => self::PLACE_HOSTING_PANEL_NAVIGATION, 'visibility' => [$this, 'forUser']] + $menu,
-            ['place' => self::PLACE_RESELLER_NAVIGATION, 'section' => self::SECTION_NAV_ADDITIONAL, 'visibility' => [$this, 'forUser']] + $menu,
+            // the reseller lands on the overview of own and customers' certificates; own pages are one click from there
+            ['place' => self::PLACE_RESELLER_NAVIGATION, 'section' => self::SECTION_NAV_ADDITIONAL, 'link' => pm_Context::getActionUrl('reseller', 'index')] + $menu,
             // the administrator lands on the server-wide overview; the customer pages are one click from there
             ['place' => self::PLACE_ADMIN_NAVIGATION, 'section' => self::SECTION_NAV_ADDITIONAL, 'link' => pm_Context::getActionUrl('admin', 'index')] + $menu,
             ['place' => self::PLACE_DOMAIN_PROPERTIES_DYNAMIC, 'section' => self::SECTION_DOMAIN_PROPS_DYNAMIC_SECURITY, 'contextParams' => true, 'visibility' => [$this, 'forWebsite']] + $button,
